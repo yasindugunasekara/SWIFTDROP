@@ -6,6 +6,14 @@ import { useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { getStoredUser, clearAuthSession, subscribeAuth, dashboardFor } from '../../lib/auth';
 
+const sections = [
+  ['services', 'Services'],
+  ['process', 'How it works'],
+  ['coverage', 'Coverage'],
+  ['pricing', 'Pricing'],
+  ['tracking', 'Track a parcel'],
+] as const;
+
 export default function Navbar() {
   const pathname = usePathname() ?? '';
   const router = useRouter();
@@ -28,8 +36,8 @@ export default function Navbar() {
   };
 
   return (
-    <div className="w-full fixed top-3 sm:top-5 left-0 right-0 z-50 px-4 sm:px-6 pointer-events-none">
-      <header className="max-w-6xl mx-auto flex items-center justify-between bg-white/80 backdrop-blur-xl px-5 sm:px-7 py-2.5 sm:py-3 rounded-full shadow-[0_8px_32px_0_rgba(0,0,0,0.06)] border border-white/80 transition-all pointer-events-auto">
+    <div className="w-full fixed top-0 left-0 right-0 z-50 bg-white border-b border-stone-200 pointer-events-none">
+      <header className="max-w-6xl mx-auto flex items-center justify-between bg-white px-5 sm:px-7 py-2.5 sm:py-3  transition-all pointer-events-auto">
         {/* Brand Logo */}
         <div className="flex items-center">
           <Link href="/" className="flex items-center no-underline group">
@@ -39,24 +47,17 @@ export default function Navbar() {
           </Link>
         </div>
 
-        {/* Center Navigation Links - Exact user requested links */}
-        <nav className="hidden xl:flex items-center gap-4">
-          <Link href="/#services" className="text-xs sm:text-sm font-bold text-slate-700 hover:text-[#ff6600] transition-colors tracking-wide">
-            OUR SERVICES
-          </Link>
-          <Link href="/#process" className="text-xs sm:text-sm font-bold text-slate-700 hover:text-[#ff6600] transition-colors tracking-wide">
-            PROCESS
-          </Link>
-          <Link href="/#coverage" className="text-xs sm:text-sm font-bold text-slate-700 hover:text-[#ff6600] transition-colors tracking-wide">
-            COVERAGE
-          </Link>
-          <Link href="/#pricing" className="text-xs sm:text-sm font-bold text-slate-700 hover:text-[#ff6600] transition-colors tracking-wide">
-            PRICING
-          </Link>
-          <Link href="/tracking" className="text-xs sm:text-sm font-bold text-slate-700 hover:text-[#ff6600] transition-colors tracking-wide">
-            TRACK
-          </Link>
+        <nav aria-label="Homepage sections" className="hidden lg:flex items-center gap-5">
+          {sections.map(([id, label]) => <a key={id} href={`/#${id}`} className="text-sm font-semibold hover:text-orange-700">{label}</a>)}
         </nav>
+        <details className="relative ml-auto mr-3 lg:hidden">
+          <summary className="cursor-pointer rounded px-2 py-2 text-sm font-semibold">Menu</summary>
+          <nav aria-label="Homepage sections" className="absolute right-0 top-full grid w-44 rounded-md border bg-white p-2 shadow-md">
+            {sections.map(([id, label]) => <a key={id} href={`/#${id}`} className="rounded px-3 py-2 hover:bg-stone-100" onClick={event => {
+              event.currentTarget.closest('details')?.removeAttribute('open');
+            }}>{label}</a>)}
+          </nav>
+        </details>
 
         {/* Right Action: login only */}
         <div className="flex items-center gap-3">
@@ -67,13 +68,13 @@ export default function Navbar() {
               </span>
               <Link
                 href={dashboardFor(user)}
-                className="px-4 py-1.5 text-xs sm:text-sm font-bold text-white bg-[#ff6600] hover:bg-[#ea580c] rounded-full shadow-sm transition-all"
+                className="px-4 py-1.5 text-xs sm:text-sm font-bold text-white bg-[#a43d0e] hover:bg-[#80300c] rounded-md shadow-sm transition-all"
               >
                 {user.application && user.application.status !== 'APPROVED' ? 'Approval status' : ({ CUSTOMER: 'Book delivery', COURIER: 'My tasks', MERCHANT: 'Merchant portal', DISPATCHER: 'Dispatch', ADMIN: 'Administration' }[user.role])} &rarr;
               </Link>
               <button
                 onClick={handleLogout}
-                className="px-4 py-1.5 text-xs sm:text-sm font-bold text-white bg-[#ff6600] hover:bg-[#ea580c] rounded-full shadow-sm transition-all cursor-pointer"
+                className="px-4 py-1.5 text-xs sm:text-sm font-bold text-white bg-[#a43d0e] hover:bg-[#80300c] rounded-md shadow-sm transition-all cursor-pointer"
               >
                 Logout
               </button>
@@ -81,9 +82,9 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="px-4 py-1.5 text-xs sm:text-sm font-bold text-white bg-[#ff6600] hover:bg-[#ea580c] rounded-full shadow-sm transition-all"
+              className="px-4 py-1.5 text-xs sm:text-sm font-bold text-white bg-[#a43d0e] hover:bg-[#80300c] rounded-md shadow-sm transition-all"
             >
-              LOGIN
+              Sign in
             </Link>
           )}
         </div>
