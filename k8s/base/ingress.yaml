@@ -4,7 +4,10 @@ metadata:
   name: swiftdrop-ingress
   namespace: swiftdrop
   annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
+    nginx.ingress.kubernetes.io/proxy-body-size: 6m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'
+    nginx.ingress.kubernetes.io/proxy-send-timeout: '3600'
 spec:
   rules:
     - host: swiftdrop.local
@@ -27,3 +30,9 @@ spec:
                 name: swiftdrop-api-service
                 port:
                   number: 5000
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - swiftdrop.local
+        - api.swiftdrop.local
+      secretName: swiftdrop-tls

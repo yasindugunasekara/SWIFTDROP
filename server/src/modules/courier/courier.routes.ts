@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { uploadDirectory, maxUploadBytes } from '../../config/uploads.js';
 import { authenticateToken, AuthRequest } from '../../middleware/auth.js';
 import { requireRoles } from '../../middleware/rbac.js';
 import { type ParcelStatus } from './courier.service.js';
@@ -11,7 +12,7 @@ const router = Router();
 
 // Create local storage only for an actual upload, not when importing the API
 // into Next/Vercel's read-only function filesystem.
-const uploadDir = path.join(process.cwd(), 'uploads');
+const uploadDir = uploadDirectory;
 
 // Configure Multer for Proof of Delivery Photo Uploads
 const storage = multer.diskStorage({
@@ -32,15 +33,14 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB max
+  limits: { fileSize: maxUploadBytes },
   fileFilter: (_req, file, cb) => {
-    const allowed = /jpeg|jpg|png|webp/;
-    const ext = allowed.test(path.extname(file.originalname).toLowerCase());
-    const mime = allowed.test(file.mimetype);
+    const ext = /^\.(jpeg|jpg|png|webp)$/.test(path.extname(file.originalname).toLowerCase());
+    const mime = /^image\/(jpeg|png|webp)$/.test(file.mimetype);
     if (ext && mime) {
       return cb(null, true);
     }
-    cb(new Error('Only JPEG, PNG, and WebP image formats are supported for proof photos'));
+    cb(Object.assign(new Error('Only JPEG, PNG, and WebP image formats are supported for proof photos'), {status: 400}));
   }
 });
 
@@ -166,6 +166,7 @@ router.post('/jobs/:parcelId/proof', upload.single('photo'), async (req: AuthReq
     });
   } catch (err: any) {
     const msg = err.message || '';
+    if (req.file) await fs.promises.unlink(req.file.path).catch(() => {});
     if (msg.includes('Forbidden') || msg.includes('not authorized')) {
       return res.status(403).json({ error: msg });
     }

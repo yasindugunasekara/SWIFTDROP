@@ -29,7 +29,7 @@ router.get('/users', async (req, res) => {
 });
 router.patch('/users/:id',async(req:AuthRequest,res)=>{
   try {
-    const id=z.string().uuid().parse(req.params.id);
+    const id=z.guid().parse(req.params.id);
     const changes=z.object({fullName:z.string().trim().min(2).max(150).optional(),phone:z.string().trim().max(30).optional(),isActive:z.boolean().optional()})
       .strict().refine(value=>Object.keys(value).length>0).parse(req.body);
     const result=await db.query('SELECT public.manage_delivery_user($1,$2,$3::jsonb) AS account',[id,req.user!.id,JSON.stringify(changes)]);

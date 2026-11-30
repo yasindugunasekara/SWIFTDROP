@@ -1,0 +1,38 @@
+✔ Next serves the login page and backend health on the same origin (274.2875ms)
+✔ public auth config is provided by the embedded backend (9.5197ms)
+✔ login and signup validation use existing backend handlers (22.435ms)
+✖ Express parses quote JSON through Next and returns persisted LKR pricing (140.8365ms)
+✔ Express retains private API auth guards through Next (13.6241ms)
+✔ malformed and oversized auth JSON retain the backend limits (9.5954ms)
+✔ unknown API routes return JSON rather than the frontend HTML page (2.3357ms)
+✔ merchant and courier modules remain mounted behind the same Next API (5.6101ms)
+✔ merged admin and dispatch pages render and their private APIs require authentication (355.9035ms)
+✔ notification endpoints reject unauthenticated requests (20.0884ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 947.2314
+
+✖ failing tests:
+
+test at web\tests\same-origin-api.test.mjs:38:1
+✖ Express parses quote JSON through Next and returns persisted LKR pricing (140.8365ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///D:/works/SWIFTDROP/web/tests/same-origin-api.test.mjs:40:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

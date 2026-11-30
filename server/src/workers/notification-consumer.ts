@@ -633,6 +633,7 @@ const defaultSupervisor = createNotificationConsumerSupervisor({
 
 export const startNotificationConsumer = (): Promise<void> => defaultSupervisor.start();
 export const stopNotificationConsumer = (): Promise<void> => defaultSupervisor.stop();
+export const isNotificationConsumerRunning = () => defaultSupervisor.isRunning();
 
 // -----------------------------------------------------------------------------
 // Helpers

@@ -4,7 +4,9 @@ import path from 'node:path';
 import cors from 'cors';
 import helmet from 'helmet';
 import { config } from './config/env.js';
+import { uploadDirectory } from './config/uploads.js';
 import { errorHandler } from './middleware/error-handler.js';
+import { createReadinessHandler } from './lifecycle/readiness.js';
 
 const app: Express = express();
 // Vercel supplies the trusted forwarding hop used by the existing IP limiters.
@@ -40,7 +42,7 @@ app.get('/api/v1/proof-file',authenticateToken,async(req:any,res)=>{
       WHERE d.photo_url=$1 AND ($3 IN ('ADMIN','DISPATCHER') OR p.customer_id=$2 OR EXISTS(
         SELECT 1 FROM public.courier_assignments ca WHERE ca.parcel_id=p.id AND ca.courier_id=$2 AND ca.is_active)) LIMIT 1`,[requested,req.user.id,req.user.role]);
     if(!proof.rows.length){res.status(404).json({error:'Proof not found'});return;}
-    res.set('Cache-Control','private,no-store');res.sendFile(path.basename(requested),{root:path.join(process.cwd(),'uploads')},error=>{if(error&&!res.headersSent)res.status(404).end();});
+    res.set('Cache-Control','private,no-store');res.sendFile(path.basename(requested),{root:uploadDirectory},error=>{if(error&&!res.headersSent)res.status(404).end();});
   } catch {res.status(503).json({error:'Proof image unavailable'});}
 });
 
@@ -52,6 +54,12 @@ app.get(['/health', '/api/v1/health'], (req: Request, res: Response) => {
     timestamp: new Date().toISOString()
   });
 });
+
+app.get(['/ready', '/api/v1/ready'], createReadinessHandler(async () => {
+  if (!config.supabase.url || !config.supabase.anonKey) throw new Error('Auth configuration missing');
+  const result = await db.query('SELECT 1 FROM public.service_settings WHERE id=true');
+  if (!result.rows.length) throw new Error('Pricing configuration missing');
+}));
 
 // Member Module Routes
 import authRoutes from './modules/auth/auth.routes.js';

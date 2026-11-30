@@ -34,9 +34,7 @@ import { NOTIFICATION_TYPES } from './notification.types.js';
 
 type AuthenticatedRequest = AuthRequest & { user: AuthenticatedUser };
 
-const notificationIdSchema = z
-  .string()
-  .uuid('A valid notification id is required.');
+const notificationIdSchema = z.guid('A valid notification id is required.');
 
 const listQuerySchema = z
   .object({

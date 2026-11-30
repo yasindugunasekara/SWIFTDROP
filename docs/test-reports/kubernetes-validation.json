@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-11-30T05:39:34.249Z",
+  "scope": "Offline rendering and resource contracts; not cluster admission or runtime",
+  "results": [
+    {
+      "overlay": "base",
+      "resources": 15,
+      "passed": true
+    },
+    {
+      "overlay": "overlays/local",
+      "resources": 15,
+      "passed": true
+    },
+    {
+      "overlay": "overlays/production",
+      "resources": 19,
+      "passed": true
+    }
+  ]
+}

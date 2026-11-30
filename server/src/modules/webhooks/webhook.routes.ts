@@ -16,7 +16,7 @@ const router = Router();
 router.use(authenticateToken);
 router.use(requireRoles(['MERCHANT', 'ADMIN']));
 router.use((req: AuthRequest, res: Response, next) => {
-  if (req.user?.role === 'ADMIN' && !z.string().uuid().safeParse(req.query.merchantId).success) {
+  if (req.user?.role === 'ADMIN' && !z.guid().safeParse(req.query.merchantId).success) {
     return res.status(400).json({ error: 'Admin requests require an explicit valid merchantId' });
   }
   next();

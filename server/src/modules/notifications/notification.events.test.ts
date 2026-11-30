@@ -13,6 +13,12 @@ const CUSTOMER_ID = '11111111-1111-4111-8111-111111111111';
 const COURIER_ID = '22222222-2222-4222-8222-222222222222';
 const TIMESTAMP = '2026-11-22T10:15:00.000Z';
 
+test('event validation preserves PostgreSQL GUIDs from historical seed data after the validator upgrade', () => {
+  const seedId = '11111111-1111-1111-1111-111111111111';
+  assert.equal(parseParcelEvent({event: 'PARCEL_BOOKED', parcelId: seedId, customerId: seedId}).success, true);
+  assert.equal(parseParcelEvent({event: 'PARCEL_BOOKED', parcelId: '../invalid'}).success, false);
+});
+
 /** The exact shape Member 04 publishes today (no eventId, no eventType). */
 const publishedPayload = {
   event: 'PARCEL_STATUS_UPDATED',

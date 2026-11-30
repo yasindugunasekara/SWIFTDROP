@@ -9,7 +9,7 @@ export const quoteRequestSchema = z.object({
   weightKg:z.number().positive().max(100),category:z.string().trim().max(50).optional(),
   lengthCm:z.number().positive().max(500).optional(),widthCm:z.number().positive().max(500).optional(),
   heightCm:z.number().positive().max(500).optional(),promoCode:z.string().trim().max(30).optional(),
-  zoneId:z.string().uuid().optional(),distanceKm:z.number().nonnegative().max(2000).optional()
+  zoneId:z.guid().optional(),distanceKm:z.number().nonnegative().max(2000).optional()
 });
 export const createBookingSchema = quoteRequestSchema.extend({
   senderName:z.string().trim().min(2).max(150),senderPhone:z.string().trim().min(5).max(30),

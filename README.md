@@ -173,7 +173,7 @@ AUTH_DEMO_ENABLED=false
 | `DATABASE_SSL_CA` | Optional project CA certificate, with literal `\n` line breaks, if required by the runtime database connection. |
 | `CORS_ORIGIN` | Comma-separated allowed browser origins. Include `http://localhost:8081` if using Expo web preview on that origin. |
 | `TRACKING_WS_URL` | Browser-facing standalone tracking socket URL. Leave empty to use HTTP polling. |
-| Proof upload storage | The current handler uses `uploads/` under the process working directory and a fixed 5 MB limit. `UPLOAD_DIR` / `MAX_FILE_SIZE_MB` template values do not currently change these settings. |
+| Proof upload storage | Defaults to `uploads/` under the process working directory with a 5 MB limit. Set `UPLOAD_DIR` to a shared persistent directory and `MAX_FILE_SIZE_MB` to change the limit. Upload and private-download handlers use the same directory. |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `WEBHOOK_HMAC_SECRET` | Replace template secrets with private random values before using a shared environment; use at least 32 characters for the webhook secret. |
 | `GEMINI_API_KEY` (or `GOOGLE_GENERATIVE_AI_API_KEY`), `AI_MODEL_NAME` | Optional `/assistant` feature. Supply a model currently available to your Google AI account. Other setup steps do not require an AI key. |
 
@@ -285,7 +285,7 @@ npm run dev
 
 Open `http://localhost:3000`. Next.js's `predev` automatically builds the backend; restart the web app after shared backend source changes. The standalone API serves native mobile requests and WebSockets. Keep the worker process running for asynchronous deliveries; a booking can persist while delivery work waits in the outbox.
 
-For host-based development, web and standalone API store/read proof files in `web/uploads/` and `server/uploads/` respectively. For proof photos to be available through both processes, use a shared filesystem directory linked/mounted at both paths, or use the Docker setup, which already shares an upload volume. Setting `UPLOAD_DIR` alone does not change the current handler's path.
+For host-based development, set the same absolute `UPLOAD_DIR` in both web and API environments so proof files are available through both processes. Without an override their defaults are `web/uploads/` and `server/uploads/`. Docker already shares an upload volume.
 
 ## 5. Create accounts and verify the application
 
@@ -450,7 +450,7 @@ SWIFTDROP/
 `-- k8s/                      # Deployment manifests; separate cluster setup
 ```
 
-The Kubernetes manifests are not a replacement for this local setup guide. They require separately configured images, secrets, ingress and Supabase-compatible authentication/database services; the included plain PostgreSQL manifest alone does not provide Supabase Auth.
+For Kubernetes setup, completed fixes, verification evidence and remaining live acceptance tasks, see [full system.md](full%20system.md). Local and production overlays require separately configured images, real secrets, ingress, persistent storage and an external Supabase project. Run `node scripts/validate-k8s.cjs` to check the manifests offline. Example secrets are not automatically deployed.
 
 ## License
 

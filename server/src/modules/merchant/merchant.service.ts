@@ -57,7 +57,7 @@ export const orderInputSchema = z.object({
   widthCm: z.coerce.number().positive().max(500).optional(),
   heightCm: z.coerce.number().positive().max(500).optional(),
   distanceKm: z.coerce.number().nonnegative().max(2000).optional(),
-  zoneId: z.string().uuid().optional(),
+  zoneId: z.guid().optional(),
   specialNotes: z.string().trim().max(1000).optional(),
 });
 export type OrderInput = z.infer<typeof orderInputSchema>;

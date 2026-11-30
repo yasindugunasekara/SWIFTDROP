@@ -97,7 +97,7 @@ export function createAuthRouter(gateway: AuthGateway = authGateway) {
     res.json({ applications: await listApplications(req.headers.authorization!.slice(7), status) });
   }));
   router.patch('/applications/:id', authenticate, requireRoles(['DISPATCHER', 'ADMIN']), run(async (req, res) => {
-    const id = z.string().uuid().parse(req.params.id);
+    const id = z.guid().parse(req.params.id);
     const input = z.object({ decision: z.enum(['APPROVED', 'REJECTED']), note: z.string().trim().min(3).max(500) }).strict().parse(req.body);
     res.json({ application: await reviewApplication(req.headers.authorization!.slice(7), id, input.decision, input.note) });
   }));

@@ -54,13 +54,11 @@ export default function ServiceConfigPage() {
   const [loaded,setLoaded]=useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [configRes, merchantsRes] = await Promise.all([
+  const loadData = useCallback(() => {
+    return Promise.all([
         fetchApi<{ success: boolean; config: ServiceConfigData }>('/dispatch/config'),
         fetchApi<{ success: boolean; merchants: MerchantApplication[] }>('/dispatch/merchants?status=PENDING')
-      ]);
+      ]).then(([configRes, merchantsRes]) => {
 
       if (configRes && configRes.config) {
         setConfig(configRes.config);
@@ -69,12 +67,12 @@ export default function ServiceConfigPage() {
       if (merchantsRes && merchantsRes.merchants) {
         setMerchants(merchantsRes.merchants);
       }
-    } catch (err: any) {
+    }).catch(() => {
       setLoaded(false);
       setStatusMessage({type:'error',text:'Unable to load configuration. Please retry.'});
-    } finally {
+    }).finally(() => {
       setLoading(false);
-    }
+    });
   }, []);
 
   useEffect(() => {
@@ -110,10 +108,10 @@ export default function ServiceConfigPage() {
         text: `✓ ${res.message || 'Service rates & zone parameters saved successfully!'}`
       });
       if (res.config) setConfig(res.config);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStatusMessage({
         type: 'error',
-        text: err.message || 'Failed to save configuration settings.'
+        text: err instanceof Error ? err.message : 'Failed to save configuration settings.'
       });
     } finally {
       setSaving(false);
@@ -134,10 +132,10 @@ export default function ServiceConfigPage() {
       });
 
       setMerchants(prev => prev.filter(m => m.id !== merchantId));
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStatusMessage({
         type: 'error',
-        text: err.message || `Failed to update merchant status.`
+        text: err instanceof Error ? err.message : 'Failed to update merchant status.'
       });
     }
   };

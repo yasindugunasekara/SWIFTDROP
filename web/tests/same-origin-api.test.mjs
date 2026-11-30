@@ -35,10 +35,17 @@ test('login and signup validation use existing backend handlers', async () => {
   }
 });
 
-test('Express parses POST JSON through Next and retains auth guards', async () => {
+test('Express parses quote JSON through Next and returns persisted LKR pricing', async () => {
   const quote = await request('/api/v1/booking/quote', post({ pickupAddress:'Colombo', dropoffAddress:'Kandy', weightKg:4 }));
   assert.equal(quote.status, 200);
-  assert.equal((await quote.json()).quote.weightFee, 4.5);
+  const body = await quote.json();
+  assert.equal(body.success, true);
+  assert.equal(body.quote.currency, 'LKR');
+  assert.equal(body.quote.chargeableKg, 4);
+  assert.ok(body.quote.totalFee >= body.quote.weightFee);
+});
+
+test('Express retains private API auth guards through Next', async () => {
   for (const [path, options] of [
     ['/api/v1/auth/me', {}], ['/api/v1/booking/create', post({})],
   ]) {

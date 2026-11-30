@@ -7,7 +7,7 @@ const next:Record<string,string>={ASSIGNED:'PICKED_UP',PICKED_UP:'IN_TRANSIT',IN
 export default function CourierTasks(){
   const [jobs,setJobs]=useState<Job[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [busy,setBusy]=useState(''),[notes,setNotes]=useState<Record<string,string>>({});
-  const load=useCallback(async()=>{setLoading(true);try{const data=await fetchApi<{assignedJobs:Job[]}>('/courier/jobs');setJobs(data.assignedJobs);setError('');}catch(e){setError(e instanceof Error?e.message:'Unable to load jobs');}finally{setLoading(false);}},[]);
+  const load=useCallback(()=>fetchApi<{assignedJobs:Job[]}>('/courier/jobs').then(data=>{setJobs(data.assignedJobs);setError('');}).catch(e=>{setError(e instanceof Error?e.message:'Unable to load jobs');}).finally(()=>setLoading(false)),[]);
   useEffect(()=>{void load();},[load]);
   async function action(job:Job,kind:'status'|'fail',value:string){
     setBusy(job.id);setNotice('');setError('');

@@ -17,6 +17,8 @@ spec:
         - name: rabbitmq
           image: rabbitmq:3.13-management-alpine
           env:
+            - name: RABBITMQ_NODENAME
+              value: rabbit@localhost
             - name: RABBITMQ_DEFAULT_USER
               valueFrom:
                 secretKeyRef:
@@ -30,6 +32,50 @@ spec:
           ports:
             - containerPort: 5672
             - containerPort: 15672
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/rabbitmq
+          startupProbe:
+            exec:
+              command:
+                - rabbitmq-diagnostics
+                - '-q'
+                - ping
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            exec:
+              command:
+                - rabbitmq-diagnostics
+                - '-q'
+                - ping
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                - rabbitmq-diagnostics
+                - '-q'
+                - ping
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: swiftdrop-rabbitmq-data
+  strategy:
+    type: Recreate
 ---
 apiVersion: v1
 kind: Service
@@ -46,3 +92,15 @@ spec:
       targetPort: 15672
   selector:
     app: rabbitmq
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: swiftdrop-rabbitmq-data
+  namespace: swiftdrop
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi

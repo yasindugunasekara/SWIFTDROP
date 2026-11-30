@@ -73,14 +73,13 @@ export default function DispatcherDashboardPage() {
   };
 
   // Fetch unassigned parcels & couriers from API
-  const loadDashboardData = useCallback(async () => {
-    setLoading(true);
-    try {
+  const loadDashboardData = useCallback((signal?: AbortSignal) => {
       const zoneParam = activeZone !== 'all' ? `?zone=${encodeURIComponent(activeZone)}` : '';
-      const [parcelsData, couriersData] = await Promise.all([
-        fetchApi<{ success: boolean; parcels: UnassignedParcel[] }>(`/dispatch/unassigned${zoneParam}`),
-        fetchApi<{ success: boolean; couriers: CourierWorkload[] }>('/dispatch/couriers')
-      ]);
+      return Promise.all([
+        fetchApi<{ success: boolean; parcels: UnassignedParcel[] }>(`/dispatch/unassigned${zoneParam}`, {signal}),
+        fetchApi<{ success: boolean; couriers: CourierWorkload[] }>('/dispatch/couriers', {signal})
+      ]).then(([parcelsData, couriersData]) => {
+      if (signal?.aborted) return;
 
       const fetchedParcels = parcelsData.parcels || [];
       const fetchedCouriers = couriersData.couriers || [];
@@ -88,22 +87,20 @@ export default function DispatcherDashboardPage() {
       setParcels(fetchedParcels);
       setCouriers(fetchedCouriers);
 
-      if (fetchedParcels.length > 0 && !selectedParcelId) {
-        setSelectedParcelId(fetchedParcels[0].id);
-      }
-      if (fetchedCouriers.length > 0 && !selectedCourierId) {
-        const available = fetchedCouriers.find(c => c.isOnline && c.currentLoad < c.maxCapacity);
-        setSelectedCourierId(available ? available.id : fetchedCouriers[0].id);
-      }
-    } catch (err: any) {
-      setStatusMessage({type:'error',text:'Unable to load dispatch data. Please retry.'});
-    } finally {
-      setLoading(false);
-    }
-  }, [activeZone, selectedParcelId, selectedCourierId]);
+      setSelectedParcelId(current => fetchedParcels.some(p => p.id === current) ? current : fetchedParcels[0]?.id || '');
+      const available = fetchedCouriers.find(c => c.isOnline && c.currentLoad < c.maxCapacity);
+      setSelectedCourierId(current => fetchedCouriers.some(c => c.id === current) ? current : available?.id || fetchedCouriers[0]?.id || '');
+    }).catch(() => {
+      if (!signal?.aborted) setStatusMessage({type:'error',text:'Unable to load dispatch data. Please retry.'});
+    }).finally(() => {
+      if (!signal?.aborted) setLoading(false);
+    });
+  }, [activeZone]);
 
   useEffect(() => {
-    void loadDashboardData();
+    const controller = new AbortController();
+    void loadDashboardData(controller.signal);
+    return () => controller.abort();
   }, [loadDashboardData]);
 
   // Request AI Smart Match recommendation for selected parcel
@@ -162,7 +159,7 @@ export default function DispatcherDashboardPage() {
     setStatusMessage(null);
 
     try {
-      const res = await fetchApi<{ success: boolean; message: string; assignment: any }>('/dispatch/assign', {
+      await fetchApi<{ success: boolean; message: string }>('/dispatch/assign', {
         method: 'POST',
         body: JSON.stringify({
           courierId: selectedCourierId,
@@ -195,10 +192,10 @@ export default function DispatcherDashboardPage() {
       if (remaining.length > 0) {
         setSelectedParcelId(remaining[0].id);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStatusMessage({
         type: 'error',
-        text: err.message || 'Assignment failed. Check connection or courier availability.'
+        text: err instanceof Error ? err.message : 'Assignment failed. Check connection or courier availability.'
       });
     } finally {
       setAssigning(false);
@@ -243,8 +240,8 @@ export default function DispatcherDashboardPage() {
       });
 
       await loadDashboardData();
-    } catch (err: any) {
-      setStatusMessage({ type: 'error', text: err.message || 'Batch dispatch failed.' });
+    } catch (err: unknown) {
+      setStatusMessage({ type: 'error', text: err instanceof Error ? err.message : 'Batch dispatch failed.' });
     } finally {
       setAssigning(false);
     }

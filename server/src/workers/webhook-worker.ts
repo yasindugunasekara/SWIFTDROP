@@ -6,7 +6,7 @@ let running=false;
 let channel:Channel|null=null;
 let timer:ReturnType<typeof setInterval>|null=null;
 let sweep:Promise<void>|null=null;
-const eventSchema=z.object({eventId:z.string().uuid(),merchantId:z.string().uuid(),parcelId:z.string().uuid(),event:z.string().min(1),parcel:z.object({id:z.string(),trackingNumber:z.string(),status:z.string()})});
+const eventSchema=z.object({eventId:z.guid(),merchantId:z.guid(),parcelId:z.guid(),event:z.string().min(1),parcel:z.object({id:z.string(),trackingNumber:z.string(),status:z.string()})});
 async function connectConsumer(){
   if(!running||channel)return;
   if(!await connectRabbitMQ())return;
@@ -46,6 +46,7 @@ export function startRetryEngine(intervalMs=3000){
   timer=setInterval(run,intervalMs);run();
 }
 export async function startWebhookWorker(){if(running)return;running=true;startRetryEngine();}
+export const isWebhookWorkerRunning = () => running && channel !== null;
 export async function stopWebhookWorker(){
   running=false;if(timer)clearInterval(timer);timer=null;
   await channel?.close().catch(()=>{});channel=null;await sweep;
