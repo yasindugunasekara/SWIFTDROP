@@ -65,9 +65,8 @@ export default function LoginPage() {
           <Link href="/" className={styles.brand} aria-label="SwiftDrop home">swiftdrop<span>.</span></Link>
         </div>
         <header className={`${styles.header} ${styles.loginHeader}`}>
-          <p className={styles.eyebrow}>YOUR SWIFTDROP WORKSPACE</p>
           <h1 id="login-title" className={styles.title}>Welcome back</h1>
-          <p className={styles.subtitle}>Sign in to keep things moving.</p>
+          <p className={styles.subtitle}>Sign in to your SwiftDrop account.</p>
         </header>
 
         <div className={`${styles.signupRoles} ${styles.loginRoles}`} role="group" aria-label="Choose your workspace">
@@ -88,7 +87,7 @@ export default function LoginPage() {
             <div className={styles.inputControl}>
               <span className={styles.inputIcon}><AuthInputIcon kind="email" /></span>
             <input id="login-email" name="email" type="email" autoComplete="username" required disabled={loading}
-              value={email} onChange={(e) => setEmail(e.target.value)}
+              value={email} onChange={(e) => { setEmail(e.target.value); setErrorMsg(''); }}
               placeholder="you@example.com" className={styles.input} />
             </div>
           </div>
@@ -101,7 +100,7 @@ export default function LoginPage() {
               <span className={styles.inputIcon}><AuthInputIcon kind="password" /></span>
               <input id="login-password" name="password" type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password" required disabled={loading} value={password}
-                onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password"
+                onChange={(e) => { setPassword(e.target.value); setErrorMsg(''); }} placeholder="Enter your password"
                 className={styles.input} />
               <button type="button" className={styles.toggle} disabled={loading} aria-label={showPassword ? 'Hide password' : 'Show password'}
                 aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide' : 'Show'}</button>
@@ -115,7 +114,7 @@ export default function LoginPage() {
 
         <div className={styles.social}>
           {activeRole === 'CUSTOMER' ? <>
-            <div className={styles.divider}>or continue with</div>
+            <div className={styles.divider}>or</div>
             <button type="button" onClick={handleGoogleLogin} disabled={loading} className={styles.google}>
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.14z"/>
