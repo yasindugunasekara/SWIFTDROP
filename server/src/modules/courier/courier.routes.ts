@@ -2,15 +2,17 @@ import { Router, Response } from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { uploadDirectory, maxUploadBytes } from '../../config/uploads.js';
 import { authenticateToken, AuthRequest } from '../../middleware/auth.js';
 import { requireRoles } from '../../middleware/rbac.js';
-import { courierService, ParcelStatus, inMemoryCourierStore } from './courier.service.js';
+import { type ParcelStatus } from './courier.service.js';
+import { databaseCourierService as courierService } from './courier.database.js';
 
 const router = Router();
 
 // Create local storage only for an actual upload, not when importing the API
 // into Next/Vercel's read-only function filesystem.
-const uploadDir = path.join(process.cwd(), 'uploads');
+const uploadDir = uploadDirectory;
 
 // Configure Multer for Proof of Delivery Photo Uploads
 const storage = multer.diskStorage({
@@ -31,15 +33,14 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB max
+  limits: { fileSize: maxUploadBytes },
   fileFilter: (_req, file, cb) => {
-    const allowed = /jpeg|jpg|png|webp/;
-    const ext = allowed.test(path.extname(file.originalname).toLowerCase());
-    const mime = allowed.test(file.mimetype);
+    const ext = /^\.(jpeg|jpg|png|webp)$/.test(path.extname(file.originalname).toLowerCase());
+    const mime = /^image\/(jpeg|png|webp)$/.test(file.mimetype);
     if (ext && mime) {
       return cb(null, true);
     }
-    cb(new Error('Only JPEG, PNG, and WebP image formats are supported for proof photos'));
+    cb(Object.assign(new Error('Only JPEG, PNG, and WebP image formats are supported for proof photos'), {status: 400}));
   }
 });
 
@@ -63,7 +64,7 @@ router.get('/jobs', async (req: AuthRequest, res: Response) => {
       assignedJobs
     });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message || 'Failed to fetch assigned delivery jobs' });
+    return res.status(500).json({ error: 'Failed to fetch assigned delivery jobs' });
   }
 });
 
@@ -86,7 +87,7 @@ router.get('/jobs/:parcelId', async (req: AuthRequest, res: Response) => {
     if (err.message?.includes('FORBIDDEN') || err.message?.includes('Forbidden')) {
       return res.status(403).json({ error: err.message.replace('FORBIDDEN: ', '') });
     }
-    return res.status(500).json({ error: err.message || 'Failed to fetch job details' });
+    return res.status(500).json({ error: 'Failed to fetch job details' });
   }
 });
 
@@ -120,12 +121,12 @@ router.patch('/jobs/:parcelId/status', async (req: AuthRequest, res: Response) =
   } catch (err: any) {
     const msg = err.message || '';
     if (msg.includes('Forbidden') || msg.includes('not authorized')) {
-      return res.status(403).json({ error: msg });
+      return res.status(403).json({ error: 'Delivery operation was not accepted. Verify assignment, status and proof requirements.' });
     }
     if (msg.includes('Invalid transition') || msg.includes('Proof photo required') || msg.includes('terminal')) {
       return res.status(400).json({ error: msg });
     }
-    return res.status(500).json({ error: msg || 'Internal server error updating parcel status' });
+    return res.status(500).json({ error: 'Internal server error updating parcel status' });
   }
 });
 
@@ -138,7 +139,7 @@ router.post('/jobs/:parcelId/proof', upload.single('photo'), async (req: AuthReq
     const role = req.user?.role || 'COURIER';
     const parcelId = req.params.parcelId;
 
-    let photoUrl = req.body.photoUrl;
+    let photoUrl: string | undefined;
     if (req.file) {
       photoUrl = `/uploads/${req.file.filename}`;
     }
@@ -165,10 +166,11 @@ router.post('/jobs/:parcelId/proof', upload.single('photo'), async (req: AuthReq
     });
   } catch (err: any) {
     const msg = err.message || '';
+    if (req.file) await fs.promises.unlink(req.file.path).catch(() => {});
     if (msg.includes('Forbidden') || msg.includes('not authorized')) {
       return res.status(403).json({ error: msg });
     }
-    return res.status(400).json({ error: msg || 'Failed to upload proof of delivery' });
+    return res.status(400).json({ error: 'Failed to upload proof of delivery' });
   }
 });
 
@@ -206,7 +208,7 @@ router.post('/jobs/:parcelId/fail', async (req: AuthRequest, res: Response) => {
     if (msg.includes('Invalid transition')) {
       return res.status(400).json({ error: msg });
     }
-    return res.status(500).json({ error: msg || 'Failed to log delivery failure' });
+    return res.status(500).json({ error: 'Failed to log delivery failure' });
   }
 });
 

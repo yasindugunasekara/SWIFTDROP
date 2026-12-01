@@ -51,37 +51,28 @@ export default function ServiceConfigPage() {
   const [merchants, setMerchants] = useState<MerchantApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loaded,setLoaded]=useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [configRes, merchantsRes] = await Promise.all([
-        fetchApi<{ success: boolean; config: ServiceConfigData }>('/dispatch/config').catch(() => null),
-        fetchApi<{ success: boolean; merchants: MerchantApplication[] }>('/dispatch/merchants?status=PENDING').catch(() => null)
-      ]);
+  const loadData = useCallback(() => {
+    return Promise.all([
+        fetchApi<{ success: boolean; config: ServiceConfigData }>('/dispatch/config'),
+        fetchApi<{ success: boolean; merchants: MerchantApplication[] }>('/dispatch/merchants?status=PENDING')
+      ]).then(([configRes, merchantsRes]) => {
 
       if (configRes && configRes.config) {
         setConfig(configRes.config);
+        setLoaded(true);
       }
       if (merchantsRes && merchantsRes.merchants) {
         setMerchants(merchantsRes.merchants);
-      } else {
-        setMerchants([
-          {
-            id: '55555555-5555-5555-5555-555555555555',
-            companyName: 'Acme Electronics LLC',
-            registrationNumber: 'LK-8877123',
-            approvalStatus: 'PENDING',
-            createdAt: new Date().toISOString()
-          }
-        ]);
       }
-    } catch (err: any) {
-      console.warn('Config load error:', err);
-    } finally {
+    }).catch(() => {
+      setLoaded(false);
+      setStatusMessage({type:'error',text:'Unable to load configuration. Please retry.'});
+    }).finally(() => {
       setLoading(false);
-    }
+    });
   }, []);
 
   useEffect(() => {
@@ -89,6 +80,7 @@ export default function ServiceConfigPage() {
   }, [loadData]);
 
   const handleSaveRates = async () => {
+    if(!loaded){setStatusMessage({type:'error',text:'Load configuration before saving.'});return;}
     setSaving(true);
     setStatusMessage(null);
 
@@ -116,10 +108,10 @@ export default function ServiceConfigPage() {
         text: `✓ ${res.message || 'Service rates & zone parameters saved successfully!'}`
       });
       if (res.config) setConfig(res.config);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStatusMessage({
         type: 'error',
-        text: err.message || 'Failed to save configuration settings.'
+        text: err instanceof Error ? err.message : 'Failed to save configuration settings.'
       });
     } finally {
       setSaving(false);
@@ -140,14 +132,15 @@ export default function ServiceConfigPage() {
       });
 
       setMerchants(prev => prev.filter(m => m.id !== merchantId));
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStatusMessage({
         type: 'error',
-        text: err.message || `Failed to update merchant status.`
+        text: err instanceof Error ? err.message : 'Failed to update merchant status.'
       });
     }
   };
 
+  if(!loading&&!loaded)return <div role="alert" className="p-10">Unable to load configuration. <button onClick={()=>void loadData()} className="underline">Retry</button></div>;
   return (
     <div className="w-full min-h-screen bg-white flex flex-col font-sans antialiased text-slate-800">
       {/* Top Header */}

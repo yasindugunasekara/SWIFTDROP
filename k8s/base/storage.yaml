@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: swiftdrop-uploads
+  namespace: swiftdrop
+spec:
+  # Use a CSI StorageClass supporting RWX (for example EFS/NFS).
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 10Gi

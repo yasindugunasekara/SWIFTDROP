@@ -1,0 +1,99 @@
+{
+  "checkedAt": "2026-11-30T05:40:58.523Z",
+  "overall": "Code and offline deployment checks passed; live release acceptance blocked",
+  "builds": {
+    "backend": "passed",
+    "web": "passed",
+    "next": "16.4.6"
+  },
+  "backend": {
+    "tests": 164,
+    "passed": 164,
+    "failed": 0,
+    "skipped": 0,
+    "evidence": "system-backend.json"
+  },
+  "clients": {
+    "tests": 71,
+    "passed": 71,
+    "failed": 0,
+    "evidence": "system-client-tests.txt"
+  },
+  "http": {
+    "tests": 10,
+    "passed": 9,
+    "failed": 1,
+    "origin": "http://localhost:3101",
+    "failure": "Persisted quote returned 503; configured PostgreSQL credential rejected with code 28P01",
+    "evidence": "system-http-tests.txt"
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 18,
+    "evidence": "system-web-lint.txt"
+  },
+  "workerSmoke": {
+    "passed": true,
+    "isolated": true,
+    "health": 200,
+    "readiness": 503,
+    "dependencies": "Deliberately unreachable dedicated loopback endpoints"
+  },
+  "kubernetes": {
+    "offline": [
+      {
+        "overlay": "base",
+        "resources": 15,
+        "passed": true
+      },
+      {
+        "overlay": "overlays/local",
+        "resources": 15,
+        "passed": true
+      },
+      {
+        "overlay": "overlays/production",
+        "resources": 19,
+        "passed": true
+      }
+    ],
+    "liveDeploymentPerformed": false,
+    "admissionValidated": false
+  },
+  "productionDependencyAudits": {
+    "server": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "web": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "liveHealth": {
+    "webHealth": 200,
+    "webReadiness": 503,
+    "databaseErrorCode": "28P01"
+  },
+  "blockers": [
+    "PostgreSQL password authentication failed for configured project",
+    "Docker Desktop Linux daemon is not running",
+    "Existing default context is an AWS EKS cluster; no deployment was applied"
+  ],
+  "unverified": [
+    "Container image builds and in-cluster rollout",
+    "Storage provisioning, cross-replica uploads and restart recovery",
+    "Live customer booking, dispatch and delivery against configured Supabase",
+    "Provider OAuth, real email/push/SMS, webhook delivery and native-device camera",
+    "Performance/load targets and full-repository coverage"
+  ],
+  "handover": "full system.md"
+}

@@ -67,23 +67,6 @@ export default function AccountScreen({ userName, userEmail, userPhone, userRole
           </View>
         </View>
 
-        {/* Wallet Balance Card */}
-        <View style={styles.walletCard}>
-          <View>
-            <Text style={styles.walletLabel}>SwiftDrop Balance</Text>
-            <Text style={styles.walletAmount}>$120.00</Text>
-          </View>
-
-          <TouchableOpacity
-            style={styles.topUpBtn}
-            onPress={() => alert('Top up wallet modal opened')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.topUpBtnText}>+ Top Up</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Menu Items List */}
         <View style={styles.menuContainer}>
           <TouchableOpacity accessibilityRole="button" style={styles.menuItem} disabled={busy || loggingOut} onPress={onNavigateOrders}><Text>{userRole === 'courier' ? 'My tasks' : 'My orders'}</Text></TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" style={styles.menuItem} disabled={busy || loggingOut} onPress={() => { setName(userName); setPhone(userPhone || ''); setMessage(''); setError(''); setEditing(true); }}><Text>Edit profile</Text></TouchableOpacity>

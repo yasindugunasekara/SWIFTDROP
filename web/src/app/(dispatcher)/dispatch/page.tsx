@@ -49,7 +49,7 @@ export default function DispatcherDashboardPage() {
   const [activeNav, setActiveNav] = useState('dispatch');
   const [activeZone, setActiveZone] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  
+
   // Data states
   const [parcels, setParcels] = useState<UnassignedParcel[]>([]);
   const [couriers, setCouriers] = useState<CourierWorkload[]>([]);
@@ -73,109 +73,13 @@ export default function DispatcherDashboardPage() {
   };
 
   // Fetch unassigned parcels & couriers from API
-  const loadDashboardData = useCallback(async () => {
-    setLoading(true);
-    try {
+  const loadDashboardData = useCallback((signal?: AbortSignal) => {
       const zoneParam = activeZone !== 'all' ? `?zone=${encodeURIComponent(activeZone)}` : '';
-      const [parcelsData, couriersData] = await Promise.all([
-        fetchApi<{ success: boolean; parcels: UnassignedParcel[] }>(`/dispatch/unassigned${zoneParam}`).catch(() => ({
-          success: true,
-          parcels: [
-            {
-              id: 'p-1001',
-              trackingNumber: 'SWIFT-102938',
-              senderName: 'Acme Wholesale Co',
-              senderPhone: '+94 11 234 5678',
-              pickupAddress: '45 Main Street, Pettah, Colombo 11',
-              recipientName: 'Dr. Perera',
-              recipientPhone: '+94 77 112 2334',
-              deliveryAddress: 'Mt. Lavinia Clinic, Hotel Road, Mount Lavinia',
-              weightKg: 3.5,
-              zone: 'Western Province (Colombo Urban)',
-              totalFee: 525.0,
-              status: 'CONFIRMED',
-              specialNotes: 'Fragile medical diagnostic equipment. Handle with care.',
-              createdAt: new Date(Date.now() - 14 * 60000).toISOString()
-            },
-            {
-              id: 'p-1002',
-              trackingNumber: 'SWIFT-102939',
-              senderName: 'Lanka Textiles',
-              senderPhone: '+94 11 345 6789',
-              pickupAddress: '88 Keyzer St, Colombo 11',
-              recipientName: 'Shanika Silva',
-              recipientPhone: '+94 71 223 3445',
-              deliveryAddress: '22 Peradeniya Road, Kandy',
-              weightKg: 2.1,
-              zone: 'Central Province (Kandy Metro)',
-              totalFee: 690.0,
-              status: 'CONFIRMED',
-              specialNotes: 'Call recipient prior to arrival.',
-              createdAt: new Date(Date.now() - 32 * 60000).toISOString()
-            },
-            {
-              id: 'p-1003',
-              trackingNumber: 'SWIFT-102940',
-              senderName: 'Colombo Tech Mart',
-              senderPhone: '+94 11 456 7890',
-              pickupAddress: '150 Galle Road, Colombo 04',
-              recipientName: 'Dilan Jayasinghe',
-              recipientPhone: '+94 76 334 4556',
-              deliveryAddress: '78 Fort Bazaar, Galle Fort',
-              weightKg: 1.5,
-              zone: 'Southern Coastal (Galle / Matara)',
-              totalFee: 650.0,
-              status: 'CONFIRMED',
-              specialNotes: 'Customer requested evening delivery.',
-              createdAt: new Date(Date.now() - 45 * 60000).toISOString()
-            }
-          ]
-        })),
-        fetchApi<{ success: boolean; couriers: CourierWorkload[] }>('/dispatch/couriers').catch(() => ({
-          success: true,
-          couriers: [
-            {
-              id: '10111111-1111-1111-1111-111111111111',
-              name: 'Sunil Silva',
-              email: 'sunil.silva@swiftdrop.com',
-              phone: '+94 77 987 6543',
-              vehicleType: 'Motorcycle',
-              currentLoad: 2,
-              maxCapacity: 15,
-              status: 'AVAILABLE' as const,
-              isOnline: true,
-              distanceKm: 1.2,
-              distanceLabel: '1.2 km away'
-            },
-            {
-              id: '20222222-2222-2222-2222-222222222222',
-              name: 'Sarah Lee',
-              email: 'sarah.lee@swiftdrop.com',
-              phone: '+94 71 234 5678',
-              vehicleType: 'Electric Scooter',
-              currentLoad: 5,
-              maxCapacity: 15,
-              status: 'OPTIMAL' as const,
-              isOnline: true,
-              distanceKm: 3.4,
-              distanceLabel: '3.4 km away'
-            },
-            {
-              id: '30333333-3333-3333-3333-333333333333',
-              name: 'Kamal Perera',
-              email: 'kamal.perera@swiftdrop.com',
-              phone: '+94 76 345 6789',
-              vehicleType: 'Delivery Van',
-              currentLoad: 14,
-              maxCapacity: 15,
-              status: 'NEAR_CAPACITY' as const,
-              isOnline: true,
-              distanceKm: 4.8,
-              distanceLabel: '4.8 km away'
-            }
-          ]
-        }))
-      ]);
+      return Promise.all([
+        fetchApi<{ success: boolean; parcels: UnassignedParcel[] }>(`/dispatch/unassigned${zoneParam}`, {signal}),
+        fetchApi<{ success: boolean; couriers: CourierWorkload[] }>('/dispatch/couriers', {signal})
+      ]).then(([parcelsData, couriersData]) => {
+      if (signal?.aborted) return;
 
       const fetchedParcels = parcelsData.parcels || [];
       const fetchedCouriers = couriersData.couriers || [];
@@ -183,22 +87,20 @@ export default function DispatcherDashboardPage() {
       setParcels(fetchedParcels);
       setCouriers(fetchedCouriers);
 
-      if (fetchedParcels.length > 0 && !selectedParcelId) {
-        setSelectedParcelId(fetchedParcels[0].id);
-      }
-      if (fetchedCouriers.length > 0 && !selectedCourierId) {
-        const available = fetchedCouriers.find(c => c.isOnline && c.currentLoad < c.maxCapacity);
-        setSelectedCourierId(available ? available.id : fetchedCouriers[0].id);
-      }
-    } catch (err: any) {
-      console.warn('Dashboard fetch error:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeZone, selectedParcelId, selectedCourierId]);
+      setSelectedParcelId(current => fetchedParcels.some(p => p.id === current) ? current : fetchedParcels[0]?.id || '');
+      const available = fetchedCouriers.find(c => c.isOnline && c.currentLoad < c.maxCapacity);
+      setSelectedCourierId(current => fetchedCouriers.some(c => c.id === current) ? current : available?.id || fetchedCouriers[0]?.id || '');
+    }).catch(() => {
+      if (!signal?.aborted) setStatusMessage({type:'error',text:'Unable to load dispatch data. Please retry.'});
+    }).finally(() => {
+      if (!signal?.aborted) setLoading(false);
+    });
+  }, [activeZone]);
 
   useEffect(() => {
-    void loadDashboardData();
+    const controller = new AbortController();
+    void loadDashboardData(controller.signal);
+    return () => controller.abort();
   }, [loadDashboardData]);
 
   // Request AI Smart Match recommendation for selected parcel
@@ -218,16 +120,7 @@ export default function DispatcherDashboardPage() {
         }
       })
       .catch(() => {
-        // Fallback AI recommendation
-        const firstAvailable = couriers.find(c => c.isOnline && c.currentLoad < c.maxCapacity);
-        if (firstAvailable) {
-          setAiRecommendation({
-            recommendedCourier: firstAvailable,
-            confidenceScore: 0.94,
-            reasoning: `${firstAvailable.name} is ${firstAvailable.distanceLabel || 'closest'} with optimal capacity (${firstAvailable.currentLoad}/${firstAvailable.maxCapacity} active stops).`,
-            alternativeCouriers: []
-          });
-        }
+        setAiRecommendation(null);
       });
   }, [selectedParcelId, couriers]);
 
@@ -266,7 +159,7 @@ export default function DispatcherDashboardPage() {
     setStatusMessage(null);
 
     try {
-      const res = await fetchApi<{ success: boolean; message: string; assignment: any }>('/dispatch/assign', {
+      await fetchApi<{ success: boolean; message: string }>('/dispatch/assign', {
         method: 'POST',
         body: JSON.stringify({
           courierId: selectedCourierId,
@@ -299,10 +192,10 @@ export default function DispatcherDashboardPage() {
       if (remaining.length > 0) {
         setSelectedParcelId(remaining[0].id);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStatusMessage({
         type: 'error',
-        text: err.message || 'Assignment failed. Check connection or courier availability.'
+        text: err instanceof Error ? err.message : 'Assignment failed. Check connection or courier availability.'
       });
     } finally {
       setAssigning(false);
@@ -347,8 +240,8 @@ export default function DispatcherDashboardPage() {
       });
 
       await loadDashboardData();
-    } catch (err: any) {
-      setStatusMessage({ type: 'error', text: err.message || 'Batch dispatch failed.' });
+    } catch (err: unknown) {
+      setStatusMessage({ type: 'error', text: err instanceof Error ? err.message : 'Batch dispatch failed.' });
     } finally {
       setAssigning(false);
     }
@@ -373,7 +266,7 @@ export default function DispatcherDashboardPage() {
 
   return (
     <div className="w-full min-h-screen bg-white flex flex-col lg:flex-row font-sans antialiased text-slate-800">
-      
+
       {/* ========================================================================= */}
       {/* COLUMN 1: LEFT NAVIGATION SIDEBAR */}
       {/* ========================================================================= */}

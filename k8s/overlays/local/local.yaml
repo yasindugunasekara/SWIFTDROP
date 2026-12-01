@@ -1,0 +1,28 @@
+# Single-node Docker Desktop/minikube only. Multi-node needs the base RWX storage.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: swiftdrop-uploads
+  namespace: swiftdrop
+spec:
+  accessModes: [ReadWriteOnce]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: swiftdrop-config
+  namespace: swiftdrop
+data:
+  APP_URL: http://swiftdrop.local
+  CORS_ORIGIN: http://swiftdrop.local
+  TRACKING_WS_URL: ws://api.swiftdrop.local/ws/tracking
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: swiftdrop-ingress
+  namespace: swiftdrop
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: 'false'
+spec:
+  tls: []

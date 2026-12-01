@@ -4,16 +4,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { dashboardFor, signIn, signInWithGoogle, type UserRole } from '../../../lib/auth';
-import styles from '../auth.module.css';
+import styles from './login.module.css';
 import AuthBackButton from '../AuthBackButton';
-import AuthInputIcon from '../AuthInputIcon';
 import DemoLogins from '../../../components/auth/DemoLogins';
-import AuthVisual from '../AuthVisual';
 
 export default function LoginPage() {
   const router = useRouter();
 
-  // Active Role Tab
   const [activeRole, setActiveRole] = useState<UserRole>('CUSTOMER');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,66 +53,57 @@ export default function LoginPage() {
   };
 
   return (
-    <div className={`${styles.page} ${styles.loginPage} ${styles.redesignedPage}`}>
-      <div className={styles.authLayout}>
-      <AuthVisual />
-      <section className={`${styles.card} ${styles.loginCard}`} aria-labelledby="login-title">
-        <div className={styles.topbar}>
-          <AuthBackButton />
-          <Link href="/" className={styles.brand} aria-label="SwiftDrop home">swiftdrop<span>.</span></Link>
-        </div>
-        <header className={`${styles.header} ${styles.loginHeader}`}>
-          <p className={styles.eyebrow}>YOUR SWIFTDROP WORKSPACE</p>
-          <h1 id="login-title" className={styles.title}>Welcome back</h1>
-          <p className={styles.subtitle}>Sign in to keep things moving.</p>
-        </header>
-
-        <div className={`${styles.signupRoles} ${styles.loginRoles}`} role="group" aria-label="Choose your workspace">
-          {(['CUSTOMER', 'COURIER', 'MERCHANT', 'DISPATCHER'] as UserRole[]).map((role) => (
-            <button key={role} type="button" className={styles.signupRole}
-              disabled={loading} aria-pressed={activeRole === role} onClick={() => handleRoleTabChange(role)}>
-              {role === 'MERCHANT' ? 'Business' : role.charAt(0) + role.slice(1).toLowerCase()}
-            </button>
-          ))}
+    <div className={styles.page}>
+      <header className={styles.bar}>
+        <div><Link href="/" className={styles.brand} aria-label="SwiftDrop home">swiftdrop<span>.</span></Link><AuthBackButton /></div>
+      </header>
+      <section className={styles.panel} aria-labelledby="login-title">
+        <h1 id="login-title">Sign in</h1>
+        <div className={styles.field}>
+          <label htmlFor="workspace">Workspace</label>
+          <div className={styles.workspace}>
+            <select id="workspace" value={activeRole} disabled={loading} onChange={e => handleRoleTabChange(e.target.value as UserRole)}>
+              <option value="CUSTOMER">Customer</option>
+              <option value="COURIER">Courier</option>
+              <option value="MERCHANT">Business</option>
+              <option value="DISPATCHER">Dispatcher</option>
+            </select>
+          </div>
         </div>
 
-        <form onSubmit={handleLogin} className={`${styles.form} ${styles.loginForm}`} aria-label="Sign in">
-          <div className={styles.alertSlot} aria-live="polite">
+        <form onSubmit={handleLogin} aria-label="Sign in">
+          <div aria-live="polite">
             {errorMsg && <p className={styles.alert} role="alert">{errorMsg}</p>}
           </div>
           <div className={styles.field}>
-            <label htmlFor="login-email" className={styles.label}>Email address</label>
-            <div className={styles.inputControl}>
-              <span className={styles.inputIcon}><AuthInputIcon kind="email" /></span>
+            <label htmlFor="login-email">Email address</label>
+            <div>
             <input id="login-email" name="email" type="email" autoComplete="username" required disabled={loading}
-              value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com" className={styles.input} />
+              value={email} onChange={(e) => { setEmail(e.target.value); setErrorMsg(''); }}
+              placeholder="you@example.com" />
             </div>
           </div>
           <div className={styles.field}>
             <div className={styles.labelRow}>
-              <label htmlFor="login-password" className={styles.label}>Password</label>
+              <label htmlFor="login-password">Password</label>
               <Link href="/forgot-password">Forgot password?</Link>
             </div>
-            <div className={`${styles.password} ${styles.inputControl}`}>
-              <span className={styles.inputIcon}><AuthInputIcon kind="password" /></span>
+            <div className={styles.password}>
               <input id="login-password" name="password" type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password" required disabled={loading} value={password}
-                onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password"
-                className={styles.input} />
+                onChange={(e) => { setPassword(e.target.value); setErrorMsg(''); }} placeholder="Enter your password"
+                />
               <button type="button" className={styles.toggle} disabled={loading} aria-label={showPassword ? 'Hide password' : 'Show password'}
                 aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide' : 'Show'}</button>
             </div>
           </div>
-          <button type="submit" disabled={loading} className={`${styles.primary} ${styles.loginActions}`}>
+          <button type="submit" disabled={loading} className={styles.primary}>
             {loading ? 'Signing in...' : 'Sign in'}
-            {!loading && <span className={styles.buttonArrow} aria-hidden="true">&#8594;</span>}
           </button>
         </form>
 
-        <div className={styles.social}>
-          {activeRole === 'CUSTOMER' ? <>
-            <div className={styles.divider}>or continue with</div>
+        {activeRole === 'CUSTOMER' && <div className={styles.social}>
+            <div className={styles.divider}>or</div>
             <button type="button" onClick={handleGoogleLogin} disabled={loading} className={styles.google}>
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.14z"/>
@@ -125,15 +113,10 @@ export default function LoginPage() {
               </svg>
               Continue with Google
             </button>
-          </> : <>
-            <div className={styles.divider}>your workspace</div>
-            <p className={styles.roleNote}>Continue with your {activeRole.toLowerCase()} account.</p>
-          </>}
-        </div>
+        </div>}
         <DemoLogins disabled={loading} onBusy={setLoading} onError={setErrorMsg} />
         <p className={styles.footer}>New to SwiftDrop? <Link href="/register">Create an account</Link></p>
       </section>
-      </div>
     </div>
   );
 }
