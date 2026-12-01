@@ -45,12 +45,11 @@ export default function App() {
   const [notificationsOpen,setNotificationsOpen]=useState(false);
   const [selectedBookingCategory, setSelectedBookingCategory] = useState('parcels');
   const [selectedBookingPromo, setSelectedBookingPromo] = useState('');
-  const [activeTrackingId, setActiveTrackingId] = useState('SWIFT-991122');
+  const [activeTrackingId, setActiveTrackingId] = useState('');
 
   const handleOpenBookModal = (category?: string, promo?: string) => {
-    if (category) setSelectedBookingCategory(category);
-    if (promo) setSelectedBookingPromo(promo);
-    else setSelectedBookingPromo('');
+    setSelectedBookingCategory(category || 'parcels');
+    setSelectedBookingPromo(promo || '');
     setBookModalVisible(true);
   };
 
@@ -128,20 +127,22 @@ export default function App() {
     if(notificationsOpen)return <NotificationsScreen onBack={()=>setNotificationsOpen(false)}/>;
     switch (activeTab) {
       case 'home':
-        if (userRole === 'courier') return <TaskListScreen navigation={undefined} />;
+        if (userRole === 'courier') return <TaskListScreen onNotifications={() => setNotificationsOpen(true)} />;
         return (
           <HomeScreen
             onBookNow={handleOpenBookModal}
             onTrackPress={handleTrackPress}
             onNotifications={() => setNotificationsOpen(true)}
-            userName={user?.fullName || 'Kasun'}
+            userName={user?.fullName || ''}
+            onOpenAccount={() => setActiveTab('account')}
+            onViewOrders={() => setActiveTab('orders')}
           />
         );
       case 'orders':
-        if (userRole === 'courier') return <TaskListScreen navigation={undefined} />;
-        return <OrdersScreen onTrackOrder={handleTrackPress} />;
+        if (userRole === 'courier') return <TaskListScreen onNotifications={() => setNotificationsOpen(true)} />;
+        return <OrdersScreen onTrackOrder={handleTrackPress} onNotifications={() => setNotificationsOpen(true)} onBookNow={() => handleOpenBookModal()} />;
       case 'track':
-        return <TrackScreen initialTrackingId={activeTrackingId} />;
+        return <TrackScreen initialTrackingId={activeTrackingId} onNotifications={() => setNotificationsOpen(true)} />;
       case 'account':
         return (
           <AccountScreen
@@ -198,7 +199,7 @@ export default function App() {
 
         {currentScreen === 'main' && user && (
           <View style={styles.appShell}>
-            <TouchableOpacity accessibilityLabel="Open notifications" onPress={()=>setNotificationsOpen(true)}><Text style={{padding:12,textAlign:"right"}}>Notifications</Text></TouchableOpacity><View style={styles.screenArea}>{renderMainContent()}</View>
+            <View style={styles.screenArea}>{renderMainContent()}</View>
             <BottomNavBar activeTab={activeTab} onTabChange={tab=>{setNotificationsOpen(false);setActiveTab(tab);}} />
 
             {/* Global 3-Step Booking Wizard Modal */}

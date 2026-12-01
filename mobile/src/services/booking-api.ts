@@ -1,5 +1,43 @@
 import { mobileApiFetch } from './api';
 
+/** Booking categories; `label` is what the server stores (matches the web booking form). */
+export const BOOKING_CATEGORIES = [
+  { id: 'parcels', label: 'Parcels', icon: '📦' },
+  { id: 'documents', label: 'Documents', icon: '📄' },
+  { id: 'electronics', label: 'Electronics', icon: '💻' },
+  { id: 'gift_box', label: 'Gift Box', icon: '🎁' },
+  { id: 'apparel', label: 'Apparel', icon: '👕' },
+  { id: 'heavy_cargo', label: 'Heavy Cargo', icon: '🚚' },
+] as const;
+
+export function bookingCategoryLabel(id?: string): string {
+  return BOOKING_CATEGORIES.find(category => category.id === id || category.label === id)?.label ?? 'Parcels';
+}
+
+export function bookingCategoryIcon(value?: string | null): string {
+  return BOOKING_CATEGORIES.find(category => category.id === value || category.label === value)?.icon ?? '📦';
+}
+
+export interface CustomerParcel {
+  id: string;
+  trackingNumber: string;
+  status: string;
+  category: string | null;
+  recipientName: string;
+  dropoffAddress: string;
+  totalFee: number;
+  currency?: string;
+  createdAt: string;
+}
+
+/** The signed-in customer's bookings, newest first. */
+export async function listCustomerParcels(): Promise<CustomerParcel[]> {
+  const result = await mobileApiFetch('/booking/list');
+  return Array.isArray(result?.parcels) ? result.parcels : [];
+}
+
+export const TRACKING_NUMBER_PATTERN = /^SWIFT-[A-Z0-9]{6,12}$/;
+
 export interface FeeQuoteRequest {
   pickupAddress: string;
   dropoffAddress: string;
@@ -15,6 +53,8 @@ export interface FeeQuoteResponse {
   baseFee: number;
   weightFee: number;
   dimensionFee: number;
+  distanceFee?: number;
+  distanceKm?: number;
   subtotal: number;
   discount: number;
   totalFee: number;

@@ -1,5 +1,12 @@
 import { API_URL, getMobileAccessToken, getMobileSessionRevision, isMobileSessionCurrent, logoutMobile, refreshMobileAccessToken } from './auth';
 
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 export async function mobileApiFetch(endpoint: string, options: RequestInit = {}) {
   const version = getMobileSessionRevision();
   const token = await getMobileAccessToken();
@@ -33,7 +40,10 @@ export async function mobileApiFetch(endpoint: string, options: RequestInit = {}
 
   if (!response.ok) {
     if (response.status === 401 && token) await logoutMobile();
-    throw new Error(response.status === 401 ? 'Your session expired. Please sign in again.' : `Mobile request error: ${response.status}`);
+    if (response.status === 401) throw new ApiError(401, 'Your session expired. Please sign in again.');
+    const data = await response.json().catch(() => null);
+    const message = typeof data?.error === 'string' && data.error ? data.error : `Request failed (${response.status}). Please retry.`;
+    throw new ApiError(response.status, message);
   }
 
   return response.json();
