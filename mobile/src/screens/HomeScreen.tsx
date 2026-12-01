@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,121 +7,123 @@ import {
   TextInput,
   TouchableOpacity,
   Image,
+  ActivityIndicator,
   Dimensions,
-  Platform,
-  Alert,
 } from 'react-native';
 import { Colors } from '../theme/colors';
 
 const { width } = Dimensions.get('window');
+import { mobileApiFetch } from '../services/api';
+import {
+  BOOKING_CATEGORIES,
+  TRACKING_NUMBER_PATTERN,
+  bookingCategoryIcon,
+  listCustomerParcels,
+  type CustomerParcel,
+} from '../services/booking-api';
 
 interface Props {
   onBookNow: (category?: string, promoCode?: string) => void;
   onTrackPress: (trackingId?: string) => void;
   onNotifications: () => void;
+  onOpenAccount: () => void;
+  onViewOrders: () => void;
   userName?: string;
+}
+
+const popularServices = [
+  {
+    id: 's1',
+    title: 'Everyday Parcels',
+    time: 'Doorstep pickup, live tracking',
+    tag: 'Popular',
+    category: 'parcels',
+    image: require('../../assets/service-express.jpg'),
+  },
+  {
+    id: 's2',
+    title: 'Documents',
+    time: 'Envelopes and paperwork',
+    tag: 'Light',
+    category: 'documents',
+    image: require('../../assets/service-tracking.jpg'),
+  },
+  {
+    id: 's3',
+    title: 'Electronics',
+    time: 'Photo proof on delivery',
+    tag: 'Safe POD',
+    category: 'electronics',
+    image: require('../../assets/service-pod.jpg'),
+  },
+  {
+    id: 's4',
+    title: 'Heavy Cargo',
+    time: 'Bulk boxes up to 100 kg',
+    tag: 'Bulk',
+    category: 'heavy_cargo',
+    image: require('../../assets/service-api.jpg'),
+  },
+];
+
+function formatStatus(status: string) {
+  const text = status.replace(/_/g, ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.trim().slice(0, 2)).toUpperCase() || '?';
 }
 
 export default function HomeScreen({
   onBookNow,
   onTrackPress,
   onNotifications,
-  userName = 'Kasun',
+  onOpenAccount,
+  onViewOrders,
+  userName = '',
 }: Props) {
   const [selectedCategory, setSelectedCategory] = useState<string>('parcels');
   const [searchQuery, setSearchQuery] = useState('');
-  const [balance, setBalance] = useState(120.00);
-  const [favorites, setFavorites] = useState<Record<string, boolean>>({ s1: true });
+  const [searchError, setSearchError] = useState('');
+  const [recentOrders, setRecentOrders] = useState<CustomerParcel[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState('');
+  const [unreadCount, setUnreadCount] = useState(0);
 
-  const categories = [
-    { id: 'parcels', label: 'Parcels', icon: '📦' },
-    { id: 'documents', label: 'Documents', icon: '📄' },
-    { id: 'electronics', label: 'Electronics', icon: '💻' },
-    { id: 'gift_box', label: 'Gift Box', icon: '🎁' },
-    { id: 'apparel', label: 'Apparel', icon: '👕' },
-    { id: 'heavy_cargo', label: 'Heavy Cargo', icon: '🚚' },
-  ];
+  const loadDashboard = useCallback(async (isActive: () => boolean = () => true) => {
+    setOrdersLoading(true);
+    const [orders, unread] = await Promise.allSettled([
+      listCustomerParcels(),
+      mobileApiFetch('/notifications/unread-count'),
+    ]);
+    if (!isActive()) return;
+    if (orders.status === 'fulfilled') {
+      setRecentOrders(orders.value.slice(0, 3));
+      setOrdersError('');
+    } else {
+      setOrdersError('Unable to load your recent orders.');
+    }
+    if (unread.status === 'fulfilled') setUnreadCount(Number(unread.value?.unreadCount) || 0);
+    setOrdersLoading(false);
+  }, []);
 
-  const popularServices = [
-    {
-      id: 's1',
-      title: 'Same-Day Express',
-      price: 'From $8.50',
-      time: 'Under 2 hours',
-      tag: '15% OFF',
-      category: 'parcels',
-      image: require('../../assets/service-express.jpg'),
-    },
-    {
-      id: 's2',
-      title: 'Standard Priority',
-      price: 'From $4.50',
-      time: 'Next day verified',
-      tag: 'Popular',
-      category: 'documents',
-      image: require('../../assets/service-tracking.jpg'),
-    },
-    {
-      id: 's3',
-      title: 'Fragile Electronics',
-      price: 'From $12.50',
-      time: 'Insured bubble pack',
-      tag: 'Safe POD',
-      category: 'electronics',
-      image: require('../../assets/service-pod.jpg'),
-    },
-    {
-      id: 's4',
-      title: 'Heavy Island Cargo',
-      price: 'From $25.00',
-      time: 'Pallets & bulk boxes',
-      tag: '15% OFF',
-      category: 'heavy_cargo',
-      image: require('../../assets/service-api.jpg'),
-    },
-  ];
+  useEffect(() => {
+    let active = true;
+    void loadDashboard(() => active);
+    return () => { active = false; };
+  }, [loadDashboard]);
 
-  const orderMenuItems = [
-    {
-      id: 'SWIFT-991122',
-      title: 'Document Envelope',
-      price: '+$4.50',
-      qty: 'x1',
-      icon: '📄',
-      status: 'In Transit',
-      eta: '14 mins away',
-    },
-    {
-      id: 'SWIFT-882233',
-      title: 'Electronics Package',
-      price: '+$12.50',
-      qty: 'x1',
-      icon: '💻',
-      status: 'Out for Delivery',
-      eta: 'Arriving today',
-    },
-    {
-      id: 'SWIFT-782910',
-      title: 'Express Care Gift',
-      price: '+$6.20',
-      qty: 'x1',
-      icon: '🎁',
-      status: 'Confirmed',
-      eta: 'Pickup scheduled',
-    },
-  ];
-
-  const toggleFavorite = (id: string) => {
-    setFavorites(prev => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const handleTopUp = () => {
-    setBalance(prev => prev + 25);
-    Alert.alert('Wallet Top-Up', 'Successfully added $25.00 to your SwiftDrop Wallet! New Balance: $' + (balance + 25).toFixed(2));
-  };
-
-  const handleTransfer = () => {
-    Alert.alert('Transfer Balance', 'Instant transfer to bank account or mobile wallet initiated.');
+  const handleTrackSearch = () => {
+    const value = searchQuery.trim().toUpperCase();
+    if (!TRACKING_NUMBER_PATTERN.test(value)) {
+      setSearchError('Enter a tracking number like SWIFT-AB12CD34.');
+      return;
+    }
+    setSearchError('');
+    setSearchQuery('');
+    onTrackPress(value);
   };
 
   return (
@@ -129,6 +131,7 @@ export default function HomeScreen({
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {/* Top Header Bar */}
         <View style={styles.topHeader}>
@@ -136,7 +139,7 @@ export default function HomeScreen({
             <Text style={styles.brandLogo}>
               swiftdrop<Text style={styles.brandDot}>.</Text>
             </Text>
-            <Text style={styles.greetingTitle}>Hello, {userName}</Text>
+            <Text style={styles.greetingTitle}>{userName ? `Hello, ${userName.split(' ')[0]}` : 'Hello'}</Text>
             <Text style={styles.greetingSubtitle}>
               Ready to dispatch or track your island deliveries today?
             </Text>
@@ -147,50 +150,51 @@ export default function HomeScreen({
               onPress={onNotifications}
               style={styles.iconCircle}
               activeOpacity={0.7}
-              accessibilityLabel="Notifications"
+              accessibilityLabel={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
             >
               <Text style={{ fontSize: 16 }}>🔔</Text>
-              <View style={styles.badgeDot} />
+              {unreadCount > 0 ? <View style={styles.badgeDot} /> : null}
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.iconCircle}
+              style={styles.avatarCircle}
               activeOpacity={0.7}
-              accessibilityLabel="Settings"
+              onPress={onOpenAccount}
+              accessibilityLabel="Open my profile"
             >
-              <Text style={{ fontSize: 16 }}>⚙️</Text>
+              <Text style={styles.avatarInitials}>{initialsOf(userName)}</Text>
             </TouchableOpacity>
-
-            <View style={styles.avatarCircle}>
-              <Text style={styles.avatarInitials}>
-                {userName.substring(0, 2).toUpperCase()}
-              </Text>
-            </View>
           </View>
         </View>
 
-        {/* Search Input Bar */}
+        {/* Tracking lookup */}
         <View style={styles.searchContainer}>
           <Text style={styles.searchIcon}>🔍</Text>
           <TextInput
             style={styles.searchInput}
-            placeholder="What parcel do you want to send today..."
+            placeholder="Track a parcel, e.g. SWIFT-AB12CD34"
             placeholderTextColor="#94a3b8"
+            accessibilityLabel="Tracking number"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            returnKeyType="search"
             value={searchQuery}
-            onChangeText={setSearchQuery}
+            onChangeText={value => { setSearchQuery(value); if (searchError) setSearchError(''); }}
+            onSubmitEditing={handleTrackSearch}
           />
-          <TouchableOpacity style={styles.filterPill} activeOpacity={0.7}>
-            <Text style={{ fontSize: 12 }}>⚡</Text>
+          <TouchableOpacity style={styles.filterPill} activeOpacity={0.7} onPress={handleTrackSearch} accessibilityLabel="Track parcel">
+            <Text style={{ fontSize: 12 }}>➜</Text>
           </TouchableOpacity>
         </View>
+        {searchError ? <Text accessibilityRole="alert" style={extra.errorText}>{searchError}</Text> : null}
 
-        {/* Hero Promo Banner (Vivid Orange Rounded Card) */}
+        {/* Hero Promo Banner */}
         <View style={styles.promoBanner}>
           <View style={styles.promoTextCol}>
             <Text style={styles.promoPreTitle}>Get Discount Voucher</Text>
-            <Text style={styles.promoTitle}>Up To 20%</Text>
+            <Text style={styles.promoTitle}>20% Off</Text>
             <Text style={styles.promoSubtitle}>
-              Doorstep pickup within 15 minutes. Island-wide live GPS tracking with verified recipient signature on delivery.
+              Use code SWIFT20 on your next booking. Island-wide live tracking with photo proof on delivery.
             </Text>
             <TouchableOpacity
               style={styles.promoButton}
@@ -210,45 +214,16 @@ export default function HomeScreen({
           </View>
         </View>
 
-        {/* Your Balance Widget (From First Screenshot) */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Your Balance</Text>
-        </View>
-        <View style={styles.balanceCard}>
-          <View style={styles.balancePill}>
-            <Text style={styles.balanceLabel}>Balance</Text>
-            <Text style={styles.balanceAmount}>${balance.toFixed(2)}</Text>
-          </View>
-          <View style={styles.balanceActions}>
-            <TouchableOpacity
-              style={styles.balanceActionBtn}
-              onPress={handleTopUp}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.balanceActionIcon}>+</Text>
-              <Text style={styles.balanceActionText}>Top Up</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.balanceActionBtn}
-              onPress={handleTransfer}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.balanceActionIcon}>⇄</Text>
-              <Text style={styles.balanceActionText}>Transfer</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Categories Section (From First Screenshot) */}
+        {/* Categories */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Category</Text>
           <TouchableOpacity onPress={() => onBookNow()}>
-            <Text style={styles.viewAllText}>View all &gt;</Text>
+            <Text style={styles.viewAllText}>Book now &gt;</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.categoriesGrid}>
-          {categories.map((cat) => {
+          {BOOKING_CATEGORIES.map((cat) => {
             const isSelected = selectedCategory === cat.id;
             return (
               <TouchableOpacity
@@ -285,75 +260,62 @@ export default function HomeScreen({
           })}
         </View>
 
-        {/* Your Address Section (From First Screenshot) */}
+        {/* Recent orders (live from the server) */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Your Address</Text>
-          <TouchableOpacity onPress={() => Alert.alert('Address Book', 'Select or add a new delivery destination.')}>
-            <Text style={styles.viewAllText}>Change</Text>
+          <Text style={styles.sectionTitle}>Recent Orders</Text>
+          <TouchableOpacity onPress={onViewOrders}>
+            <Text style={styles.viewAllText}>View all &gt;</Text>
           </TouchableOpacity>
-        </View>
-        <View style={styles.addressCard}>
-          <View style={styles.addressHeaderRow}>
-            <View style={styles.addressPinWrap}>
-              <Text style={{ fontSize: 18 }}>📍</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.addressTitle}>Elm Street, 23 (Colombo 03)</Text>
-              <Text style={styles.addressSubtitle}>Apartment 4B, Duplication Rd, Western Province</Text>
-            </View>
-          </View>
-          <View style={styles.addressActionsRow}>
-            <TouchableOpacity
-              style={styles.addressPillBtn}
-              onPress={() => Alert.alert('Address Details', 'Apartment 4B, Buzzer #12, 4th Floor')}
-            >
-              <Text style={styles.addressPillText}>+ Add Details</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.addressPillBtn}
-              onPress={() => Alert.alert('Address Note', 'Leave package with security if away')}
-            >
-              <Text style={styles.addressPillText}>+ Add Note</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Order Menu / Active Deliveries (From First Screenshot) */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Order Menu</Text>
-          <Text style={styles.orderCountBadge}>{orderMenuItems.length} items</Text>
         </View>
 
         <View style={styles.orderMenuContainer}>
-          {orderMenuItems.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              style={styles.orderMenuItem}
-              onPress={() => onTrackPress(item.id)}
-              activeOpacity={0.8}
-            >
-              <View style={styles.orderMenuIconWrap}>
-                <Text style={{ fontSize: 22 }}>{item.icon}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.orderMenuTitle}>{item.title}</Text>
-                <Text style={styles.orderMenuEta}>{item.status} • {item.eta}</Text>
-              </View>
-              <View style={styles.orderMenuPriceCol}>
-                <Text style={styles.orderMenuPrice}>{item.price}</Text>
-                <View style={styles.orderMenuQtyPill}>
-                  <Text style={styles.orderMenuQtyText}>{item.qty}</Text>
+          {ordersLoading ? (
+            <ActivityIndicator color={Colors.primary} style={extra.stateBox} />
+          ) : ordersError ? (
+            <View style={extra.stateBox}>
+              <Text accessibilityRole="alert" style={extra.errorText}>{ordersError}</Text>
+              <TouchableOpacity onPress={() => void loadDashboard()}>
+                <Text style={styles.viewAllText}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          ) : !recentOrders.length ? (
+            <View style={extra.stateBox}>
+              <Text style={extra.mutedText}>No deliveries yet.</Text>
+              <TouchableOpacity onPress={() => onBookNow()}>
+                <Text style={styles.viewAllText}>Book your first delivery</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            recentOrders.map((order) => (
+              <TouchableOpacity
+                key={order.id}
+                style={styles.orderMenuItem}
+                onPress={() => onTrackPress(order.trackingNumber)}
+                activeOpacity={0.8}
+                accessibilityLabel={`Track ${order.trackingNumber}`}
+              >
+                <View style={styles.orderMenuIconWrap}>
+                  <Text style={{ fontSize: 22 }}>{bookingCategoryIcon(order.category)}</Text>
                 </View>
-              </View>
-            </TouchableOpacity>
-          ))}
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.orderMenuTitle} numberOfLines={1}>{order.trackingNumber}</Text>
+                  <Text style={styles.orderMenuEta} numberOfLines={1}>
+                    {formatStatus(order.status)} • To {order.recipientName}
+                  </Text>
+                </View>
+                <View style={styles.orderMenuPriceCol}>
+                  <Text style={styles.orderMenuPrice}>{order.currency || 'LKR'} {Number(order.totalFee).toFixed(2)}</Text>
+                </View>
+              </TouchableOpacity>
+            ))
+          )}
         </View>
 
-        {/* Popular Services Section (From First Screenshot) */}
+        {/* Services */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Popular Services</Text>
           <TouchableOpacity onPress={() => onBookNow()}>
-            <Text style={styles.viewAllText}>View all &gt;</Text>
+            <Text style={styles.viewAllText}>Book now &gt;</Text>
           </TouchableOpacity>
         </View>
 
@@ -373,15 +335,6 @@ export default function HomeScreen({
                 <View style={styles.discountBadge}>
                   <Text style={styles.discountBadgeText}>{service.tag}</Text>
                 </View>
-                <TouchableOpacity
-                  onPress={() => toggleFavorite(service.id)}
-                  style={styles.favoriteBtn}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Text style={[styles.favoriteHeart, favorites[service.id] && styles.favoriteHeartActive]}>
-                    {favorites[service.id] ? '❤️' : '🤍'}
-                  </Text>
-                </TouchableOpacity>
               </View>
 
               <Image source={service.image} style={styles.popularServiceImage} resizeMode="contain" />
@@ -390,7 +343,7 @@ export default function HomeScreen({
               <Text style={styles.popularServiceTime}>{service.time}</Text>
 
               <View style={styles.popularServiceBottom}>
-                <Text style={styles.popularServicePrice}>{service.price}</Text>
+                <Text style={styles.popularServicePrice}>Get a quote</Text>
                 <View style={styles.popularServiceAddBtn}>
                   <Text style={styles.popularServiceAddPlus}>+</Text>
                 </View>
@@ -402,6 +355,12 @@ export default function HomeScreen({
     </View>
   );
 }
+
+const extra = StyleSheet.create({
+  stateBox: { paddingVertical: 18, alignItems: 'center', gap: 8 },
+  errorText: { color: '#b91c1c', fontSize: 12, marginTop: -8, marginBottom: 12, paddingHorizontal: 4 },
+  mutedText: { color: '#64748b', fontSize: 13 },
+});
 
 const styles = StyleSheet.create({
   container: {
@@ -603,64 +562,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: Colors.primary,
   },
-  balanceCard: {
-    backgroundColor: Colors.balanceCardBg,
-    borderRadius: 22,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-    shadowColor: Colors.balanceCardBg,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  balancePill: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    minWidth: 120,
-  },
-  balanceLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#64748b',
-    textTransform: 'uppercase',
-  },
-  balanceAmount: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#0f172a',
-    letterSpacing: -0.5,
-  },
-  balanceActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  balanceActionBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    borderRadius: 16,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
-  },
-  balanceActionIcon: {
-    fontSize: 16,
-    color: '#ffffff',
-    fontWeight: 'bold',
-  },
-  balanceActionText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#ffffff',
-    marginTop: 2,
-  },
   categoriesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -711,72 +612,6 @@ const styles = StyleSheet.create({
   categoryLabelActive: {
     color: Colors.primary,
   },
-  addressCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
-    padding: 16,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  addressHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 12,
-  },
-  addressPinWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#fff7ed',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addressTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#0f172a',
-  },
-  addressSubtitle: {
-    fontSize: 11,
-    color: '#64748b',
-    marginTop: 2,
-  },
-  addressActionsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
-  },
-  addressPillBtn: {
-    backgroundColor: '#f8fafc',
-    borderRadius: 12,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  addressPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#475569',
-  },
-  orderCountBadge: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#64748b',
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-  },
   orderMenuContainer: {
     backgroundColor: '#ffffff',
     borderRadius: 20,
@@ -826,17 +661,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: Colors.primary,
   },
-  orderMenuQtyPill: {
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  orderMenuQtyText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#64748b',
-  },
   horizontalServicesScroll: {
     gap: 12,
     paddingRight: 10,
@@ -871,15 +695,6 @@ const styles = StyleSheet.create({
   discountBadgeText: {
     fontSize: 10,
     fontWeight: '900',
-    color: Colors.danger,
-  },
-  favoriteBtn: {
-    padding: 2,
-  },
-  favoriteHeart: {
-    fontSize: 14,
-  },
-  favoriteHeartActive: {
     color: Colors.danger,
   },
   popularServiceImage: {

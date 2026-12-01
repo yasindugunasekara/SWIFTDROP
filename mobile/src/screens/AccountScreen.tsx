@@ -9,6 +9,8 @@ import {
   TextInput,
 } from 'react-native';
 import { Colors } from '../theme/colors';
+import { Type, ui } from '../theme/ui';
+import ScreenHeader from '../components/ScreenHeader';
 
 interface Props {
   userName: string;
@@ -44,9 +46,7 @@ export default function AccountScreen({ userName, userEmail, userPhone, userRole
         keyboardShouldPersistTaps="handled"
       >
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>My Profile</Text>
-        </View>
+        <ScreenHeader title="My profile" subtitle="Your account details and settings" />
 
         {/* User Card */}
         <View style={styles.userCard}>
@@ -68,24 +68,26 @@ export default function AccountScreen({ userName, userEmail, userPhone, userRole
         </View>
 
         <View style={styles.menuContainer}>
-          <TouchableOpacity accessibilityRole="button" style={styles.menuItem} disabled={busy || loggingOut} onPress={onNavigateOrders}><Text>{userRole === 'courier' ? 'My tasks' : 'My orders'}</Text></TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" style={styles.menuItem} disabled={busy || loggingOut} onPress={() => { setName(userName); setPhone(userPhone || ''); setMessage(''); setError(''); setEditing(true); }}><Text>Edit profile</Text></TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" style={styles.menuItem} disabled={busy || loggingOut} onPress={() => void perform(async () => { setMessage(await requestMobilePasswordReset(userEmail)); })}><Text>{busy ? 'Please wait...' : 'Send password reset email'}</Text></TouchableOpacity>
+          <MenuRow icon={userRole === 'courier' ? '🧭' : '📦'} label={userRole === 'courier' ? 'My tasks' : 'My orders'} disabled={busy || loggingOut} onPress={onNavigateOrders} />
+          <MenuRow icon="✏️" label="Edit profile" disabled={busy || loggingOut} onPress={() => { setName(userName); setPhone(userPhone || ''); setMessage(''); setError(''); setEditing(true); }} />
+          <MenuRow icon="🔑" label={busy && !editing ? 'Please wait...' : 'Send password reset email'} last disabled={busy || loggingOut} onPress={() => void perform(async () => { setMessage(await requestMobilePasswordReset(userEmail)); })} />
         </View>
-        {editing && <View style={{ gap: 12, marginBottom: 20 }}>
-          <Text>Full name</Text>
-          <TextInput accessibilityLabel="Full name" value={name} onChangeText={setName} editable={!busy && !loggingOut} maxLength={150} style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, padding: 12 }} />
-          <Text>Phone number</Text>
-          <TextInput accessibilityLabel="Phone number" value={phone} onChangeText={setPhone} editable={!busy && !loggingOut} maxLength={30} keyboardType="phone-pad" style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, padding: 12 }} />
-          <TouchableOpacity accessibilityRole="button" disabled={busy || loggingOut} onPress={() => void perform(async () => {
-            if (name.trim().length < 2) throw new Error('Enter a name with at least 2 characters.');
-            await updateMobileProfile(name, phone); setEditing(false); setMessage('Profile saved.');
-          })}><Text style={{ color: Colors.primary }}>{busy ? 'Saving...' : 'Save profile'}</Text></TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => setEditing(false)}><Text>Cancel</Text></TouchableOpacity>
+        {editing && <View style={[ui.card, { gap: 10, marginBottom: 20 }]}>
+          <Text style={Type.section}>Edit profile</Text>
+          <Text style={Type.label}>Full name</Text>
+          <TextInput accessibilityLabel="Full name" value={name} onChangeText={setName} editable={!busy && !loggingOut} maxLength={150} style={ui.input} />
+          <Text style={Type.label}>Phone number</Text>
+          <TextInput accessibilityLabel="Phone number" value={phone} onChangeText={setPhone} editable={!busy && !loggingOut} maxLength={30} keyboardType="phone-pad" style={ui.input} />
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+            <TouchableOpacity accessibilityRole="button" disabled={busy} style={[ui.secondaryButton, { flex: 1 }]} onPress={() => setEditing(false)}><Text style={ui.secondaryButtonText}>Cancel</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" disabled={busy || loggingOut} style={[ui.primaryButton, { flex: 1, minHeight: 44 }, busy && ui.disabled]} onPress={() => void perform(async () => {
+              if (name.trim().length < 2) throw new Error('Enter a name with at least 2 characters.');
+              await updateMobileProfile(name, phone); setEditing(false); setMessage('Profile saved.');
+            })}><Text style={[ui.primaryButtonText, { fontSize: 14 }]}>{busy ? 'Saving...' : 'Save profile'}</Text></TouchableOpacity>
+          </View>
         </View>}
-        {message ? <Text accessibilityLiveRegion="polite" style={{ marginBottom: 16, color: '#15803d' }}>{message}</Text> : null}
-        {error ? <Text accessibilityRole="alert" style={{ marginBottom: 16, color: '#b91c1c' }}>{error}</Text> : null}
-
+        {message ? <Text accessibilityLiveRegion="polite" style={[ui.success, { marginBottom: 16 }]}>{message}</Text> : null}
+        {error ? <Text accessibilityRole="alert" style={[ui.error, { marginBottom: 16 }]}>{error}</Text> : null}
 
         {/* Logout Button */}
         <TouchableOpacity
@@ -96,21 +98,33 @@ export default function AccountScreen({ userName, userEmail, userPhone, userRole
         >
           <Text style={styles.logoutButtonText}>{loggingOut ? 'Logging out...' : 'Log Out'}</Text>
         </TouchableOpacity>
-        {logoutError ? <Text accessibilityRole="alert" style={{ marginTop: 12, color: '#b91c1c' }}>{logoutError}</Text> : null}
+        {logoutError ? <Text accessibilityRole="alert" style={[ui.error, { marginTop: 12 }]}>{logoutError}</Text> : null}
 
       </ScrollView>
     </View>
   );
 }
 
+function MenuRow({ icon, label, onPress, disabled, last }: { icon: string; label: string; onPress: () => void; disabled?: boolean; last?: boolean }) {
+  return (
+    <TouchableOpacity accessibilityRole="button" style={[styles.menuItem, last && { borderBottomWidth: 0 }]} disabled={disabled} onPress={onPress} activeOpacity={0.7}>
+      <View style={styles.menuItemLeft}>
+        <View style={styles.menuIconWrap}><Text style={{ fontSize: 16 }}>{icon}</Text></View>
+        <Text style={styles.menuItemLabel}>{label}</Text>
+      </View>
+      <Text style={styles.menuChevron}>›</Text>
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: Colors.background,
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingHorizontal: 18,
+    paddingTop: 14,
     paddingBottom: 28,
   },
   header: {
@@ -179,43 +193,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     color: Colors.primary,
-  },
-  walletCard: {
-    backgroundColor: '#ff8c00',
-    borderRadius: 22,
-    padding: 18,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  walletLabel: {
-    fontSize: 11,
-    color: '#ffedd5',
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  walletAmount: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: '#ffffff',
-    marginTop: 2,
-  },
-  topUpBtn: {
-    backgroundColor: '#ffffff',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 14,
-  },
-  topUpBtnText: {
-    color: Colors.primary,
-    fontSize: 12,
-    fontWeight: '900',
   },
   menuContainer: {
     backgroundColor: '#ffffff',
