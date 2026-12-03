@@ -38,22 +38,21 @@ export default function ServiceConfigPage() {
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoadError('');
-    try {
-      const [configRes, merchantsRes] = await Promise.all([
-        fetchApi<{ config: ServiceConfigData }>('/dispatch/config'),
-        fetchApi<{ merchants: MerchantApplication[] }>('/dispatch/merchants?status=PENDING')
-      ]);
+  const loadData = useCallback(() => {
+    Promise.all([
+      fetchApi<{ config: ServiceConfigData }>('/dispatch/config'),
+      fetchApi<{ merchants: MerchantApplication[] }>('/dispatch/merchants?status=PENDING')
+    ]).then(([configRes, merchantsRes]) => {
       setConfig(configRes.config);
       setMerchants(merchantsRes.merchants);
-    } catch (err) {
+      setLoadError('');
+    }).catch((err) => {
       setLoadError(err instanceof Error ? err.message : 'Unable to load pricing and zones.');
-    }
+    });
   }, []);
 
   useEffect(() => {
-    void loadData();
+    loadData();
   }, [loadData]);
 
   const handleSaveRates = async () => {
@@ -86,10 +85,10 @@ export default function ServiceConfigPage() {
         text: `${res.message || 'Service rates & zone parameters saved successfully!'}`
       });
       if (res.config) setConfig(res.config);
-    } catch (err: any) {
+    } catch (err) {
       setStatusMessage({
         type: 'error',
-        text: err.message || 'Failed to save configuration settings.'
+        text: err instanceof Error ? err.message : 'Failed to save configuration settings.'
       });
     } finally {
       setSaving(false);
@@ -110,10 +109,10 @@ export default function ServiceConfigPage() {
       });
 
       setMerchants(prev => prev.filter(m => m.merchantId !== merchantId));
-    } catch (err: any) {
+    } catch (err) {
       setStatusMessage({
         type: 'error',
-        text: err.message || `Failed to update merchant status.`
+        text: err instanceof Error ? err.message : 'Failed to update merchant status.'
       });
     }
   };
@@ -122,7 +121,7 @@ export default function ServiceConfigPage() {
     return (
       <div className="p-8 text-sm text-slate-600">
         {loadError
-          ? <p role="alert">{loadError} <button type="button" className="ml-2 font-bold text-[#ff6600] underline" onClick={() => void loadData()}>Retry</button></p>
+          ? <p role="alert">{loadError} <button type="button" className="ml-2 font-bold text-[#ff6600] underline" onClick={loadData}>Retry</button></p>
           : <p role="status">Loading pricing and zones...</p>}
       </div>
     );

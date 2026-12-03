@@ -61,25 +61,26 @@ export default function DispatcherDashboardPage() {
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [loadError, setLoadError] = useState('');
 
-  const loadDashboardData = useCallback(async () => {
-    setLoading(true);
-    setLoadError('');
-    try {
-      const zoneParam = activeZone !== 'all' ? `?zone=${encodeURIComponent(activeZone)}` : '';
-      const [parcelsData, couriersData] = await Promise.all([
-        fetchApi<{ parcels: UnassignedParcel[] }>(`/dispatch/unassigned${zoneParam}`),
-        fetchApi<{ couriers: CourierWorkload[] }>('/dispatch/couriers')
-      ]);
+  const loadDashboardData = useCallback(() => {
+    const zoneParam = activeZone !== 'all' ? `?zone=${encodeURIComponent(activeZone)}` : '';
+    return Promise.all([
+      fetchApi<{ parcels: UnassignedParcel[] }>(`/dispatch/unassigned${zoneParam}`),
+      fetchApi<{ couriers: CourierWorkload[] }>('/dispatch/couriers')
+    ]).then(([parcelsData, couriersData]) => {
       setParcels(parcelsData.parcels);
       setCouriers(couriersData.couriers);
+      setLoadError('');
       setSelectedParcelId(current =>
         parcelsData.parcels.some(p => p.id === current) ? current : parcelsData.parcels[0]?.id ?? '');
-    } catch (err) {
+    }).catch((err) => {
       setLoadError(err instanceof Error ? err.message : 'Unable to load dispatch data.');
-    } finally {
-      setLoading(false);
-    }
+    }).finally(() => setLoading(false));
   }, [activeZone]);
+
+  const reload = () => {
+    setLoading(true);
+    void loadDashboardData();
+  };
 
   useEffect(() => {
     void loadDashboardData();
@@ -168,10 +169,10 @@ export default function DispatcherDashboardPage() {
       // Pick next parcel
       const remaining = parcels.filter(p => p.id !== selectedParcel.id);
       setSelectedParcelId(remaining[0]?.id ?? '');
-    } catch (err: any) {
+    } catch (err) {
       setStatusMessage({
         type: 'error',
-        text: err.message || 'Assignment failed. Check connection or courier availability.'
+        text: err instanceof Error ? err.message : 'Assignment failed. Check connection or courier availability.'
       });
     } finally {
       setAssigning(false);
@@ -216,8 +217,8 @@ export default function DispatcherDashboardPage() {
       });
 
       await loadDashboardData();
-    } catch (err: any) {
-      setStatusMessage({ type: 'error', text: err.message || 'Batch dispatch failed.' });
+    } catch (err) {
+      setStatusMessage({ type: 'error', text: err instanceof Error ? err.message : 'Batch dispatch failed.' });
     } finally {
       setAssigning(false);
     }
@@ -274,7 +275,7 @@ export default function DispatcherDashboardPage() {
 
         {loadError && (
           <div role="alert" className="p-4 rounded-2xl text-xs font-bold border bg-red-50 text-red-800 border-red-200">
-            {loadError} <button type="button" className="ml-2 underline" onClick={() => void loadDashboardData()}>Retry</button>
+            {loadError} <button type="button" className="ml-2 underline" onClick={reload}>Retry</button>
           </div>
         )}
 
@@ -342,7 +343,7 @@ export default function DispatcherDashboardPage() {
             ].map((z) => (
               <button
                 key={z.id}
-                onClick={() => setActiveZone(z.id)}
+                onClick={() => { if (z.id !== activeZone) { setLoading(true); setActiveZone(z.id); } }}
                 className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   activeZone === z.id
                     ? 'bg-[#ff6600] text-white shadow-md shadow-orange-500/20'
@@ -586,7 +587,7 @@ export default function DispatcherDashboardPage() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => void loadDashboardData()}
+                  onClick={reload}
                   className="p-2.5 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-sm transition-all flex flex-col items-center justify-center cursor-pointer"
                   title="Sync with Live Database"
                 >
