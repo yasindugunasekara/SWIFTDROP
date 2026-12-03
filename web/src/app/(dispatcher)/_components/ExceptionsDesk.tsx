@@ -1,10 +1,8 @@
 'use client';
 import PrivateImage from '../../../components/ui/PrivateImage';
 
-import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
-import Link from 'next/link';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchApi } from '../../../lib/api';
-import { getStoredUser, subscribeAuth } from '../../../lib/auth';
 
 export type ResolutionStatus =
   | 'OPEN'
@@ -52,7 +50,6 @@ interface ParcelException {
 }
 
 export default function ExceptionsPage() {
-  const user = useSyncExternalStore(subscribeAuth, getStoredUser, () => null);
   const selectedId = useRef<string | null>(null);
   const [exceptions, setExceptions] = useState<ParcelException[]>([]);
   const [selectedException, setSelectedException] = useState<ParcelException | null>(null);
@@ -240,41 +237,6 @@ export default function ExceptionsPage() {
   return (
     <div className="w-full min-h-screen bg-slate-50/60 flex flex-col font-sans antialiased text-slate-800">
       {/* ===================================================================== */}
-      {/* Top Header */}
-      {/* ===================================================================== */}
-      <header className="w-full bg-white border-b border-slate-200/80 px-6 sm:px-10 py-4 flex items-center justify-between sticky top-0 z-40 shadow-xs">
-        <div className="flex items-center gap-4">
-          <Link href="/" className="text-2xl font-black text-slate-900 tracking-tight">
-            swiftdrop<span className="text-[#ff6600]">.</span>
-          </Link>
-          <div className="h-5 w-px bg-slate-200 hidden sm:block" />
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-black uppercase tracking-wider bg-orange-50 text-[#ff6600] border border-orange-200 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#ff6600] animate-pulse" />
-              Exceptions Desk
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {user && (
-            <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 font-medium">
-              <span>Logged in as:</span>
-              <span className="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md">
-                {user.fullName || user.email} ({user.role})
-              </span>
-            </div>
-          )}
-          <Link
-            href="/dispatch"
-            className="text-xs font-bold text-slate-600 hover:text-[#ff6600] flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-orange-200 transition-all bg-white"
-          >
-            <span>&larr;</span> Back to Dispatch
-          </Link>
-        </div>
-      </header>
-
-      {/* ===================================================================== */}
       {/* Main Container */}
       {/* ===================================================================== */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6">
@@ -428,7 +390,7 @@ export default function ExceptionsPage() {
 
                   <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 pt-2 mt-2">
                     <span className="font-medium text-slate-500 truncate max-w-[160px]">
-                      📍 {exc.recipient_name}
+                      {exc.recipient_name}
                     </span>
                     <span className="text-[10px]">
                       {new Date(exc.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

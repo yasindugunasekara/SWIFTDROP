@@ -711,7 +711,7 @@ export class DispatchService {
     scored.sort((a, b) => b.score - a.score);
     const best = scored[0];
 
-    const reasoning = `${best.courier.name} has optimal capacity (${best.courier.currentLoad}/${best.courier.maxCapacity} active stops) and is ${best.courier.distanceLabel || `${best.distance} km away`}.`;
+    const reasoning = `${best.courier.name} has optimal capacity (${best.courier.currentLoad}/${best.courier.maxCapacity} active stops)${best.courier.distanceLabel ? ` and is ${best.courier.distanceLabel}` : ''}.`;
 
     return {
       recommendedCourier: best.courier,
