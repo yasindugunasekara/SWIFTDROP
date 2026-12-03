@@ -1,11 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../../config/database.js';
 import type { OperationalDatabase } from '../operations/database.js';
-import { quoteDelivery } from '../operations/pricing.js';
+import { loadServiceConfig, quoteDelivery } from '../operations/pricing.js';
 
 export function createBookingPersistence(database: OperationalDatabase = db) {
   return {
     quote: (input: any) => quoteDelivery(input, database),
+    /** Active delivery areas, one per name. */
+    async zones() {
+      const { zones } = await loadServiceConfig(database);
+      const byName = new Map<string, { id: string; name: string }>();
+      for (const zone of zones) if (zone.isActive && !byName.has(zone.zoneName)) byName.set(zone.zoneName, { id: zone.id, name: zone.zoneName });
+      return [...byName.values()];
+    },
     async create(customerId: string, input: any) {
       const fee = await quoteDelivery(input, database);
       const id = randomUUID();

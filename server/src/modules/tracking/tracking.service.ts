@@ -45,7 +45,7 @@ export const STATUS_LABELS: Record<ParcelStatus, string> = {
 const FINAL_STATUSES: ReadonlySet<string> = new Set(['DELIVERED', 'RETURNED', 'CANCELLED']);
 
 /** SWIFT- followed by 6–12 letters/digits, e.g. SWIFT-M3DLV001 or SWIFT-AB12CD34. */
-const TRACKING_NUMBER_RE = /^SWIFT-[A-Z0-9]{6,12}$/;
+const TRACKING_NUMBER_RE = /^SWIFT-[A-Z0-9-]{6,12}$/;
 const MAX_PUBLIC_LOCATION_LENGTH = 60;
 const MAX_PAGE_SIZE = 50;
 const CURRENCY = 'LKR';

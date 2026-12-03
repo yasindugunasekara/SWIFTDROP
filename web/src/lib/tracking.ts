@@ -76,7 +76,7 @@ export class TrackingRequestError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-const TRACKING_NUMBER_RE = /^SWIFT-[A-Z0-9]{6,12}$/;
+const TRACKING_NUMBER_RE = /^SWIFT-[A-Z0-9-]{6,12}$/;
 export const normaliseTrackingNumber = (value: string) => value.trim().toUpperCase();
 
 /** Route params arrive URL-encoded; a malformed escape must not crash the page. */

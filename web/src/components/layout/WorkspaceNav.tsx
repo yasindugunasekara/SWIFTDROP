@@ -11,7 +11,10 @@ export interface WorkspaceLink { href: string; label: string; icon: string }
 export default function WorkspaceNav({ label, links, status, children }: {
   label: string; links: WorkspaceLink[]; status?: ReactNode; children: ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
+  // Detail pages keep their section highlighted; the most specific link wins.
+  const activeHref = links.map(({ href }) => href).filter((href) => pathname === href || pathname.startsWith(href + '/'))
+    .sort((a, b) => b.length - a.length)[0];
   const user = useSyncExternalStore(subscribeAuth, getStoredUser, () => null);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
@@ -37,7 +40,7 @@ export default function WorkspaceNav({ label, links, status, children }: {
         {status}
         <nav aria-label={label} className="flex gap-1.5 overflow-x-auto lg:flex-col">
           {links.map(({ href, label, icon }) => {
-            const active = pathname === href;
+            const active = href === activeHref;
             return (
               <Link
                 key={href}
