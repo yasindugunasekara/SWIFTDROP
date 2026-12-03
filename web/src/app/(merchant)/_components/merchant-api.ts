@@ -1,9 +1,5 @@
-import {fetchApi} from '../../../../lib/api';
-import {getAccessToken} from '../../../../lib/auth';
-// Member 6 — typed client for the merchant API (/api/v1/merchant/*).
-
-const API_BASE_URL = '/api/v1';
-const TOKEN_KEY = 'swiftdrop_access_token';
+import {fetchApi} from '../../../lib/api';
+// Typed client for the merchant API (/api/v1/merchant/*).
 
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -64,35 +60,18 @@ export interface ApiKeyRecord {
   createdAt: string;
 }
 
-export interface SessionResponse {
-  user: { id: string; email: string; fullName: string; role: 'MERCHANT'; merchantId: string; approvalStatus: ApprovalStatus };
-  merchant: MerchantProfile;
-  accessToken: string;
-}
-
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
 }
 
-export async function getToken(){return getAccessToken();}
 async function request<T>(method:string,path:string,body?:unknown):Promise<T>{
  try{return await fetchApi<T>('/merchant'+path,{method,body:body===undefined?undefined:JSON.stringify(body)});}
  catch(error){const failure=error as {status?:number;message?:string};throw new ApiError(failure.status||0,failure.message||'Merchant API unavailable');}
 }
 
 export const merchantApi = {
-  login: (email: string, password: string) => request<SessionResponse>('POST', '/login', { email, password }),
-  register: (input: {
-    email: string;
-    password: string;
-    fullName: string;
-    phone?: string;
-    companyName: string;
-    registrationNumber?: string;
-  }) => request<SessionResponse>('POST', '/register', input),
-
   profile: () => request<{ merchant: MerchantProfile }>('GET', '/profile'),
 
   orders: (params: { filter?: string; search?: string; limit?: number; offset?: number }) => {
@@ -112,8 +91,6 @@ export const merchantApi = {
   generateKey: (name: string) => request<{ apiKey: string; key: ApiKeyRecord }>('POST', '/api-keys/generate', { name }),
   revokeKey: (id: string) => request<{ message: string }>('DELETE', `/api-keys/${encodeURIComponent(id)}`),
 };
-
-export const API_DOCS_BASE = API_BASE_URL;
 
 export const formatLkr = (n: number) =>
   new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', maximumFractionDigits: 2 }).format(n);

@@ -1,12 +1,11 @@
 'use client';
-import LoadingState from '../../../../components/ui/LoadingState';
+import LoadingState from '../../../components/ui/LoadingState';
 
 
 import { useEffect, useState } from 'react';
 import {
   ApiError,
   MerchantOrder,
-  MerchantProfile,
   MerchantStats,
   STATUS_LABEL,
   STATUS_TONE,
@@ -14,6 +13,7 @@ import {
   formatLkr,
   merchantApi,
 } from './merchant-api';
+import { useMerchant } from './MerchantShell';
 
 const PAGE_SIZE = 20;
 const inputCls =
@@ -32,15 +32,8 @@ const EMPTY_FORM = {
   specialNotes: '',
 };
 
-export default function OrdersPanel({
-  merchant,
-  onAuthError,
-  onStats,
-}: {
-  merchant: MerchantProfile;
-  onAuthError: (e: unknown) => boolean;
-  onStats: (s: MerchantStats) => void;
-}) {
+export default function OrdersPanel() {
+  const { merchant } = useMerchant();
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -52,6 +45,7 @@ export default function OrdersPanel({
   /** Key of the last finished request; loading = the wanted request has not finished yet. */
   const [loaded, setLoaded] = useState<{ key: string; error: string } | null>(null);
   const [selected, setSelected] = useState<MerchantOrder | null>(null);
+  const [detailError, setDetailError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState('');
@@ -86,25 +80,25 @@ export default function OrdersPanel({
         setOrders(res.orders);
         setTotal(res.total);
         setStats(res.stats);
-        onStats(res.stats);
         setLoaded({ key: requestKey, error: '' });
       })
       .catch((e) => {
-        if (cancelled || onAuthError(e)) return;
+        if (cancelled) return;
         setLoaded({ key: requestKey, error: e instanceof Error ? e.message : 'Failed to load orders' });
       });
     return () => {
       cancelled = true;
     };
-  }, [filter, debounced, page, requestKey, onAuthError, onStats]);
+  }, [filter, debounced, page, requestKey]);
 
   const openOrder = async (o: MerchantOrder) => {
     setSelected(o);
+    setDetailError('');
     try {
       const res = await merchantApi.order(o.id);
       setSelected(res.order);
     } catch (e) {
-      onAuthError(e);
+      setDetailError(e instanceof Error ? e.message : 'Could not load this order');
     }
   };
 
@@ -127,7 +121,7 @@ export default function OrdersPanel({
       setSearch('');
       load();
     } catch (err) {
-      if (!onAuthError(err)) setFormError(err instanceof ApiError || err instanceof Error ? err.message : 'Could not create order');
+      setFormError(err instanceof ApiError || err instanceof Error ? err.message : 'Could not create order');
     } finally {
       setCreating(false);
     }
@@ -409,7 +403,9 @@ export default function OrdersPanel({
             </dl>
 
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-7 mb-3">Tracking history</h4>
-            {!selected.history ? (
+            {detailError ? (
+              <p role="alert" className="text-xs font-semibold text-red-700">{detailError}</p>
+            ) : !selected.history ? (
               <p className="text-xs text-slate-400">Loading…</p>
             ) : (
               <ol className="relative border-l-2 border-orange-100 ml-1.5 space-y-4">

@@ -100,7 +100,10 @@ router.post('/endpoints', async (req: AuthRequest, res: Response) => {
       }
     });
   } catch (err: any) {
-    res.status(400).json({ error: 'Failed to register webhook endpoint' });
+    const unreachable = err.code === 'ENOTFOUND' || /public address|Invalid webhook URL/.test(err.message);
+    res.status(unreachable ? 400 : 500).json({
+      error: unreachable ? 'Use a URL that is reachable from the internet.' : 'Failed to register webhook endpoint'
+    });
   }
 });
 
@@ -146,7 +149,8 @@ router.post('/endpoints/test', async (req: AuthRequest, res: Response) => {
 
     const delivery = await webhookService.dispatchEvent(
       endpoint,
-      'PARCEL_DELIVERED',
+      // Only subscribed events can be sent.
+      endpoint.events.includes('PARCEL_DELIVERED') ? 'PARCEL_DELIVERED' : endpoint.events[0],
       testParcel,
       undefined
     );

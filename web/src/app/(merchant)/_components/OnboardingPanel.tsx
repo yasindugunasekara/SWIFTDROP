@@ -1,6 +1,7 @@
 'use client';
 
 import { MerchantProfile, formatDate } from './merchant-api';
+import { useMerchant } from './MerchantShell';
 
 const STATUS_COPY = {
   PENDING: {
@@ -47,7 +48,8 @@ export function OnboardingBanner({ merchant, onRefresh }: { merchant: MerchantPr
   );
 }
 
-export default function OnboardingPanel({ merchant, onRefresh }: { merchant: MerchantProfile; onRefresh: () => void }) {
+export default function OnboardingPanel() {
+  const { merchant, refresh: onRefresh } = useMerchant();
   const c = STATUS_COPY[merchant.status];
   const steps = [
     { label: 'Business registered', detail: formatDate(merchant.createdAt), state: 'done' as const },
