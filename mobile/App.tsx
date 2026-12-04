@@ -25,6 +25,7 @@ import BottomNavBar, { TabKey } from './src/components/BottomNavBar';
 import { Colors } from './src/theme/colors';
 import { getMobileUser, initializeMobileAuth, logoutMobile, setMobileAuthActive, subscribeMobileAuth, type MobileUser } from './src/services/auth';
 import TaskListScreen from './src/screens/courier/TaskListScreen';
+import NotificationsScreen from './src/screens/NotificationsScreen';
 
 const { width } = Dimensions.get('window');
 
@@ -41,7 +42,17 @@ export default function App() {
   const [logoutError, setLogoutError] = useState('');
   const logoutPending = useRef(false);
   const [bookModalVisible, setBookModalVisible] = useState(false);
+  const [notificationsOpen,setNotificationsOpen]=useState(false);
+  const [selectedBookingCategory, setSelectedBookingCategory] = useState('parcels');
+  const [selectedBookingPromo, setSelectedBookingPromo] = useState('');
   const [activeTrackingId, setActiveTrackingId] = useState('SWIFT-991122');
+
+  const handleOpenBookModal = (category?: string, promo?: string) => {
+    if (category) setSelectedBookingCategory(category);
+    if (promo) setSelectedBookingPromo(promo);
+    else setSelectedBookingPromo('');
+    setBookModalVisible(true);
+  };
 
   const handleLoginSuccess = (profile: MobileUser) => {
     setCurrentScreen('main');
@@ -114,14 +125,16 @@ export default function App() {
 
   // Render active content
   const renderMainContent = () => {
+    if(notificationsOpen)return <NotificationsScreen onBack={()=>setNotificationsOpen(false)}/>;
     switch (activeTab) {
       case 'home':
         if (userRole === 'courier') return <TaskListScreen navigation={undefined} />;
         return (
           <HomeScreen
-            onBookNow={() => setBookModalVisible(true)}
+            onBookNow={handleOpenBookModal}
             onTrackPress={handleTrackPress}
-            onNotifications={() => setActiveTab('orders')}
+            onNotifications={() => setNotificationsOpen(true)}
+            userName={user?.fullName || 'Kasun'}
           />
         );
       case 'orders':
@@ -167,7 +180,7 @@ export default function App() {
       <View style={styles.phoneFrame}>
         {currentScreen === 'splash' && (
           <SplashScreen
-            onGetStarted={() => { setRegistrationNotice(''); setCurrentScreen('register'); }}
+            onGetStarted={() => setCurrentScreen('register')}
             onLogin={() => setCurrentScreen('login')}
           />
         )}
@@ -185,14 +198,16 @@ export default function App() {
 
         {currentScreen === 'main' && user && (
           <View style={styles.appShell}>
-            <View style={styles.screenArea}>{renderMainContent()}</View>
-            <BottomNavBar activeTab={activeTab} onTabChange={setActiveTab} />
+            <TouchableOpacity accessibilityLabel="Open notifications" onPress={()=>setNotificationsOpen(true)}><Text style={{padding:12,textAlign:"right"}}>Notifications</Text></TouchableOpacity><View style={styles.screenArea}>{renderMainContent()}</View>
+            <BottomNavBar activeTab={activeTab} onTabChange={tab=>{setNotificationsOpen(false);setActiveTab(tab);}} />
 
             {/* Global 3-Step Booking Wizard Modal */}
             {userRole === 'customer' && <BookDeliveryModal
               visible={bookModalVisible}
               onClose={() => setBookModalVisible(false)}
               onBookingComplete={handleBookingComplete}
+              initialCategory={selectedBookingCategory}
+              initialPromoCode={selectedBookingPromo}
             />}
           </View>
         )}
@@ -214,6 +229,7 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: '#ffffff',
     overflow: 'hidden',
+    position: 'relative',
     ...Platform.select({
       web: {
         maxHeight: width > 500 ? 900 : '100%',
@@ -227,6 +243,7 @@ const styles = StyleSheet.create({
   appShell: {
     flex: 1,
     backgroundColor: '#ffffff',
+    position: 'relative',
   },
   screenArea: {
     flex: 1,

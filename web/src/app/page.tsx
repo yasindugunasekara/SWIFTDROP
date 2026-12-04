@@ -48,7 +48,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="w-full swiftdrop-landing">
+    <div className="w-full">
       {/* HERO SECTION */}
       <section className="relative w-full min-h-[660px] sm:min-h-[720px] lg:min-h-[800px] flex items-center pt-28 sm:pt-36 pb-16 overflow-hidden bg-[#e8e7e2]">
         {/* Full-bleed 3D Isometric Logistics Scene */}
@@ -69,12 +69,12 @@ export default function HomePage() {
           {/* Left Column: Typography, Glassmorphism Search Bar & Stats */}
           <div className="max-w-xl flex flex-col gap-4 sm:gap-5 text-left">
             <span className="text-[11px] sm:text-xs font-bold tracking-[0.25em] text-slate-400 uppercase">
-              YOUR NEXT DELIVERY. SIMPLIFIED.
+              DELIVERING A BRIGHTER TOMORROW
             </span>
             
             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-[#111827] tracking-tight leading-[1.04]">
-              Deliver<br />
-              More.<br />
+              Send<br />
+              Anything.<br />
               <span className="text-[#ff6600]">Anywhere.</span>
             </h1>
 
@@ -1048,11 +1048,11 @@ export default function HomePage() {
                 Services
               </h5>
               <ul className="text-xs sm:text-sm text-slate-400 space-y-2.5">
-                <li><Link href="/#services" className="hover:text-white transition-colors">Same-Day Express</Link></li>
-                <li><Link href="/#services" className="hover:text-white transition-colors">Live GPS Tracking</Link></li>
-                <li><Link href="/#services" className="hover:text-white transition-colors">Merchant Partner API</Link></li>
-                <li><Link href="/#services" className="hover:text-white transition-colors">Verified Delivery POD</Link></li>
-                <li><Link href="/#coverage" className="hover:text-white transition-colors">Provincial Sorting Hubs</Link></li>
+                <li><a href="#services" className="hover:text-white transition-colors">Same-Day Express</a></li>
+                <li><a href="#services" className="hover:text-white transition-colors">Live GPS Tracking</a></li>
+                <li><a href="#services" className="hover:text-white transition-colors">Merchant Partner API</a></li>
+                <li><a href="#services" className="hover:text-white transition-colors">Verified Delivery POD</a></li>
+                <li><a href="#coverage" className="hover:text-white transition-colors">Provincial Sorting Hubs</a></li>
               </ul>
             </div>
 

@@ -4,11 +4,10 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - configmap.yaml
-  - secrets.example.yaml
-  - postgres.yaml
   - rabbitmq.yaml
   - redis.yaml
   - api-deployment.yaml
   - worker-deployment.yaml
   - web-deployment.yaml
   - ingress.yaml
+  - storage.yaml

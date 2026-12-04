@@ -1,0 +1,1082 @@
+TAP version 13
+# Subtest: closeRabbitMQ is idempotent and prevents new connections during shutdown
+ok 1 - closeRabbitMQ is idempotent and prevents new connections during shutdown
+  ---
+  duration_ms: 1.5657
+  type: 'test'
+  ...
+# Subtest: API starts and serves health when RabbitMQ is unavailable
+ok 2 - API starts and serves health when RabbitMQ is unavailable
+  ---
+  duration_ms: 2581.5833
+  type: 'test'
+  ...
+# Subtest: readiness returns bounded, private healthy dependency status
+ok 3 - readiness returns bounded, private healthy dependency status
+  ---
+  duration_ms: 100.5865
+  type: 'test'
+  ...
+# Subtest: readiness returns bounded, private failed dependency status
+ok 4 - readiness returns bounded, private failed dependency status
+  ---
+  duration_ms: 13.9593
+  type: 'test'
+  ...
+# Subtest: readiness returns bounded, private hung dependency status
+ok 5 - readiness returns bounded, private hung dependency status
+  ---
+  duration_ms: 42.7037
+  type: 'test'
+  ...
+# Subtest: single-flight shutdown ignores duplicate signals and returns one task
+ok 6 - single-flight shutdown ignores duplicate signals and returns one task
+  ---
+  duration_ms: 8.8351
+  type: 'test'
+  ...
+# Subtest: runShutdownStep logs a timeout without throwing
+ok 7 - runShutdownStep logs a timeout without throwing
+  ---
+  duration_ms: 0.88
+  type: 'test'
+  ...
+# Subtest: API shutdown closes HTTP/WebSockets, then publisher, then broker
+ok 8 - API shutdown closes HTTP/WebSockets, then publisher, then broker
+  ---
+  duration_ms: 1.7991
+  type: 'test'
+  ...
+# Subtest: API shutdown waits for in-flight HTTP drain before closing publisher and broker
+ok 9 - API shutdown waits for in-flight HTTP drain before closing publisher and broker
+  ---
+  duration_ms: 1.7611
+  type: 'test'
+  ...
+# Subtest: API shutdown waits for publisher cleanup before closing the shared broker
+ok 10 - API shutdown waits for publisher cleanup before closing the shared broker
+  ---
+  duration_ms: 1.3611
+  type: 'test'
+  ...
+# Subtest: API shutdown proceeds after the HTTP drain timeout
+ok 11 - API shutdown proceeds after the HTTP drain timeout
+  ---
+  duration_ms: 0.9766
+  type: 'test'
+  ...
+# Subtest: API shutdown ignores duplicate signals and exits once
+ok 12 - API shutdown ignores duplicate signals and exits once
+  ---
+  duration_ms: 0.413
+  type: 'test'
+  ...
+# Subtest: worker shutdown stops consumer, then webhook, then shared broker
+ok 13 - worker shutdown stops consumer, then webhook, then shared broker
+  ---
+  duration_ms: 0.4867
+  type: 'test'
+  ...
+# Subtest: worker shutdown waits for consumer cleanup before webhook and broker
+ok 14 - worker shutdown waits for consumer cleanup before webhook and broker
+  ---
+  duration_ms: 1.0408
+  type: 'test'
+  ...
+# Subtest: worker shutdown ignores duplicate signals and exits once
+ok 15 - worker shutdown ignores duplicate signals and exits once
+  ---
+  duration_ms: 0.3267
+  type: 'test'
+  ...
+# Subtest: worker shutdown proceeds to the broker after a consumer timeout
+ok 16 - worker shutdown proceeds to the broker after a consumer timeout
+  ---
+  duration_ms: 1.0434
+  type: 'test'
+  ...
+# Subtest: shutdown closes both tracking and general WebSocket channels with a going-away code
+ok 17 - shutdown closes both tracking and general WebSocket channels with a going-away code
+  ---
+  duration_ms: 56.6386
+  type: 'test'
+  ...
+# Subtest: admin guard rejects missing/forged tokens and every non-admin role
+ok 18 - admin guard rejects missing/forged tokens and every non-admin role
+  ---
+  duration_ms: 111.625
+  type: 'test'
+  ...
+# Subtest: signup validates and forwards normalized credentials to Supabase, without returning credentials or fake sessions
+ok 19 - signup validates and forwards normalized credentials to Supabase, without returning credentials or fake sessions
+  ---
+  duration_ms: 2740.7362
+  type: 'test'
+  ...
+# Subtest: handles projects without email confirmation
+ok 20 - handles projects without email confirmation
+  ---
+  duration_ms: 12.8653
+  type: 'test'
+  ...
+# Subtest: invalid input and privileged roles are rejected before calling Supabase
+ok 21 - invalid input and privileged roles are rejected before calling Supabase
+  ---
+  duration_ms: 40.7481
+  type: 'test'
+  ...
+# Subtest: login succeeds only for valid credentials; selected role cannot be submitted
+ok 22 - login succeeds only for valid credentials; selected role cannot be submitted
+  ---
+  duration_ms: 18.1599
+  type: 'test'
+  ...
+# Subtest: token verification, current profile, refresh and role checks are enforced
+ok 23 - token verification, current profile, refresh and role checks are enforced
+  ---
+  duration_ms: 20.149
+  type: 'test'
+  ...
+# Subtest: logout calls Supabase with a verified access token
+ok 24 - logout calls Supabase with a verified access token
+  ---
+  duration_ms: 5.8522
+  type: 'test'
+  ...
+# Subtest: provider errors never leak submitted passwords or internal error details
+ok 25 - provider errors never leak submitted passwords or internal error details
+  ---
+  duration_ms: 6.3119
+  type: 'test'
+  ...
+# Subtest: malformed bodies, large bodies, and signup abuse are handled
+ok 26 - malformed bodies, large bodies, and signup abuse are handled
+  ---
+  duration_ms: 35.7464
+  type: 'test'
+  ...
+# Subtest: Auth migration creates customer profiles, ignores user-editable roles, and does not copy passwords
+ok 27 - Auth migration creates customer profiles, ignores user-editable roles, and does not copy passwords
+  ---
+  duration_ms: 16.4129
+  type: 'test'
+  ...
+# Subtest: legacy profile IDs and roles remain intact; matching emails cannot claim a legacy courier
+ok 28 - legacy profile IDs and roles remain intact; matching emails cannot claim a legacy courier
+  ---
+  duration_ms: 5.1689
+  type: 'test'
+  ...
+# Subtest: RLS allows only own profile reads and safe updates; role escalation and password reads fail
+ok 29 - RLS allows only own profile reads and safe updates; role escalation and password reads fail
+  ---
+  duration_ms: 12.352
+  type: 'test'
+  ...
+# Subtest: session check rejects missing, expired, revoked and another user session without exposing session records
+ok 30 - session check rejects missing, expired, revoked and another user session without exposing session records
+  ---
+  duration_ms: 24.8884
+  type: 'test'
+  ...
+# Subtest: courier and business signup requests preserve details without granting an operational role
+ok 31 - courier and business signup requests preserve details without granting an operational role
+  ---
+  duration_ms: 22.9568
+  type: 'test'
+  ...
+# Subtest: applications reject missing role details and privileged role requests before signup
+ok 32 - applications reject missing role details and privileged role requests before signup
+  ---
+  duration_ms: 16.5222
+  type: 'test'
+  ...
+# Subtest: password reset normalizes email, returns a generic response, and rejects redirect injection
+ok 33 - password reset normalizes email, returns a generic response, and rejects redirect injection
+  ---
+  duration_ms: 19.8632
+  type: 'test'
+  ...
+# Subtest: signup alias follows the same validation and customer-only rules
+ok 34 - signup alias follows the same validation and customer-only rules
+  ---
+  duration_ms: 11.2499
+  type: 'test'
+  ...
+# Subtest: demo login is explicitly gated and authenticates the actual provisioned role
+ok 35 - demo login is explicitly gated and authenticates the actual provisioned role
+  ---
+  duration_ms: 21.3477
+  type: 'test'
+  ...
+# Subtest: application review APIs reject missing tokens and non-staff roles before data access
+ok 36 - application review APIs reject missing tokens and non-staff roles before data access
+  ---
+  duration_ms: 7.4821
+  type: 'test'
+  ...
+# Subtest: all five verified roles respect the staff API boundary
+ok 37 - all five verified roles respect the staff API boundary
+  ---
+  duration_ms: 22.1818
+  type: 'test'
+  ...
+# Subtest: application snapshots ignore editable metadata changes and never auto-grant roles
+ok 38 - application snapshots ignore editable metadata changes and never auto-grant roles
+  ---
+  duration_ms: 12.3458
+  type: 'test'
+  ...
+# Subtest: applicant RLS hides other applications and blocks direct status changes and self-approval
+ok 39 - applicant RLS hides other applications and blocks direct status changes and self-approval
+  ---
+  duration_ms: 8.1538
+  type: 'test'
+  ...
+# Subtest: staff approval atomically grants courier/merchant roles, creates the merchant and records the reviewer
+ok 40 - staff approval atomically grants courier/merchant roles, creates the merchant and records the reviewer
+  ---
+  duration_ms: 17.0495
+  type: 'test'
+  ...
+# Subtest: rejection preserves customer role and revoked staff sessions cannot approve
+ok 41 - rejection preserves customer role and revoked staff sessions cannot approve
+  ---
+  duration_ms: 11.0816
+  type: 'test'
+  ...
+# Subtest: admin directory denies other roles and revoked sessions, bounds results and never exposes credentials
+ok 42 - admin directory denies other roles and revoked sessions, bounds results and never exposes credentials
+  ---
+  duration_ms: 23.9071
+  type: 'test'
+  ...
+# Subtest: booking validates contact fields, bounds and positive parcel dimensions
+ok 43 - booking validates contact fields, bounds and positive parcel dimensions
+  ---
+  duration_ms: 8.8344
+  type: 'test'
+  ...
+# Subtest: booking routes reject anonymous/non-customer access and pass the server identity to persistence
+ok 44 - booking routes reject anonymous/non-customer access and pass the server identity to persistence
+  ---
+  duration_ms: 136.3082
+  type: 'test'
+  ...
+# Subtest: failed booking storage returns an error instead of success or a synthetic tracking number
+ok 45 - failed booking storage returns an error instead of success or a synthetic tracking number
+  ---
+  duration_ms: 24.6894
+  type: 'test'
+  ...
+# Subtest: migration is repeatable and preserves existing notifications and preferences
+ok 46 - migration is repeatable and preserves existing notifications and preferences
+  ---
+  duration_ms: 2514.7636
+  type: 'test'
+  ...
+# Subtest: migration creates the per-recipient unique index and inbox indexes
+ok 47 - migration creates the per-recipient unique index and inbox indexes
+  ---
+  duration_ms: 4.0525
+  type: 'test'
+  ...
+# Subtest: one event can be stored for two different recipients
+ok 48 - one event can be stored for two different recipients
+  ---
+  duration_ms: 5.2131
+  type: 'test'
+  ...
+# Subtest: a duplicate (user_id, event_id) pair is rejected by the database
+ok 49 - a duplicate (user_id, event_id) pair is rejected by the database
+  ---
+  duration_ms: 6.3296
+  type: 'test'
+  ...
+# Subtest: COURIER_ASSIGNED creates one notification per recipient and applies preferences
+ok 50 - COURIER_ASSIGNED creates one notification per recipient and applies preferences
+  ---
+  duration_ms: 15.7347
+  type: 'test'
+  ...
+# Subtest: redelivering the same event creates no duplicates
+ok 51 - redelivering the same event creates no duplicates
+  ---
+  duration_ms: 5.2248
+  type: 'test'
+  ...
+# Subtest: a different event creates separate notifications
+ok 52 - a different event creates separate notifications
+  ---
+  duration_ms: 5.0047
+  type: 'test'
+  ...
+# Subtest: non-courier events notify the customer only
+ok 53 - non-courier events notify the customer only
+  ---
+  duration_ms: 4.2192
+  type: 'test'
+  ...
+# Subtest: concurrent processing of the same event cannot create duplicates
+ok 54 - concurrent processing of the same event cannot create duplicates
+  ---
+  duration_ms: 8.7493
+  type: 'test'
+  ...
+# Subtest: a missing parcel is reported as transient instead of creating rows
+ok 55 - a missing parcel is reported as transient instead of creating rows
+  ---
+  duration_ms: 1.9348
+  type: 'test'
+  ...
+# Subtest: a parcel with no eligible recipients is reported without creating rows
+ok 56 - a parcel with no eligible recipients is reported without creating rows
+  ---
+  duration_ms: 1.8402
+  type: 'test'
+  ...
+# Subtest: a payload courierId cannot choose a recipient without an active assignment
+ok 57 - a payload courierId cannot choose a recipient without an active assignment
+  ---
+  duration_ms: 3.0313
+  type: 'test'
+  ...
+# Subtest: a parcel whose customer_id is not a CUSTOMER produces no customer notification
+ok 58 - a parcel whose customer_id is not a CUSTOMER produces no customer notification
+  ---
+  duration_ms: 1.833
+  type: 'test'
+  ...
+# Subtest: migration refuses to run when duplicate recipient/event pairs already exist
+ok 59 - migration refuses to run when duplicate recipient/event pairs already exist
+  ---
+  duration_ms: 1855.4055
+  type: 'test'
+  ...
+# Subtest: event validation preserves PostgreSQL GUIDs from historical seed data after the validator upgrade
+ok 60 - event validation preserves PostgreSQL GUIDs from historical seed data after the validator upgrade
+  ---
+  duration_ms: 6.7459
+  type: 'test'
+  ...
+# Subtest: accepts Member 04's current payload without eventId
+ok 61 - accepts Member 04's current payload without eventId
+  ---
+  duration_ms: 2.5247
+  type: 'test'
+  ...
+# Subtest: derives the same event id from a redelivered payload
+ok 62 - derives the same event id from a redelivered payload
+  ---
+  duration_ms: 0.8455
+  type: 'test'
+  ...
+# Subtest: derives a different event id for a genuinely different event
+ok 63 - derives a different event id for a genuinely different event
+  ---
+  duration_ms: 0.5899
+  type: 'test'
+  ...
+# Subtest: preserves an explicit eventId verbatim
+ok 64 - preserves an explicit eventId verbatim
+  ---
+  duration_ms: 0.322
+  type: 'test'
+  ...
+# Subtest: accepts eventType as an alias of event
+ok 65 - accepts eventType as an alias of event
+  ---
+  duration_ms: 0.3502
+  type: 'test'
+  ...
+# Subtest: maps PARCEL_STATUS_UPDATED through the status field
+ok 66 - maps PARCEL_STATUS_UPDATED through the status field
+  ---
+  duration_ms: 0.6469
+  type: 'test'
+  ...
+# Subtest: maps both failure event names to PARCEL_DELIVERY_FAILED
+ok 67 - maps both failure event names to PARCEL_DELIVERY_FAILED
+  ---
+  duration_ms: 0.2953
+  type: 'test'
+  ...
+# Subtest: rejects schema-invalid payloads
+ok 68 - rejects schema-invalid payloads
+  ---
+  duration_ms: 0.537
+  type: 'test'
+  ...
+# Subtest: returns null for a schema-valid but unsupported event
+ok 69 - returns null for a schema-valid but unsupported event
+  ---
+  duration_ms: 0.3208
+  type: 'test'
+  ...
+# Subtest: fallbackEventId is canonical and independent of JSON key order
+ok 70 - fallbackEventId is canonical and independent of JSON key order
+  ---
+  duration_ms: 0.227
+  type: 'test'
+  ...
+# Subtest: recipient policy notifies the courier for assignments and failures only
+ok 71 - recipient policy notifies the courier for assignments and failures only
+  ---
+  duration_ms: 1.4028
+  type: 'test'
+  ...
+# Subtest: renders role-appropriate content with the tracking number
+ok 72 - renders role-appropriate content with the tracking number
+  ---
+  duration_ms: 0.2966
+  type: 'test'
+  ...
+# Subtest: falls back to a parcel reference when no tracking number is supplied
+ok 73 - falls back to a parcel reference when no tracking number is supplied
+  ---
+  duration_ms: 0.2236
+  type: 'test'
+  ...
+# Subtest: accepts a valid dedicated test configuration
+ok 74 - accepts a valid dedicated test configuration
+  ---
+  duration_ms: 3.1794
+  type: 'test'
+  ...
+# Subtest: rejects a missing RUN_NOTIFICATION_INTEGRATION flag
+ok 75 - rejects a missing RUN_NOTIFICATION_INTEGRATION flag
+  ---
+  duration_ms: 0.4867
+  type: 'test'
+  ...
+# Subtest: rejects a missing dedicated-infrastructure confirmation
+ok 76 - rejects a missing dedicated-infrastructure confirmation
+  ---
+  duration_ms: 0.3064
+  type: 'test'
+  ...
+# Subtest: rejects production-like environments
+ok 77 - rejects production-like environments
+  ---
+  duration_ms: 0.281
+  type: 'test'
+  ...
+# Subtest: rejects a non-test or default RabbitMQ vhost
+ok 78 - rejects a non-test or default RabbitMQ vhost
+  ---
+  duration_ms: 0.3417
+  type: 'test'
+  ...
+# Subtest: accepts an explicitly allowlisted broker and vhost
+ok 79 - accepts an explicitly allowlisted broker and vhost
+  ---
+  duration_ms: 0.4291
+  type: 'test'
+  ...
+# Subtest: rejects a test broker matching the application broker
+ok 80 - rejects a test broker matching the application broker
+  ---
+  duration_ms: 0.2512
+  type: 'test'
+  ...
+# Subtest: rejects a test broker matching the production broker
+ok 81 - rejects a test broker matching the production broker
+  ---
+  duration_ms: 1.3439
+  type: 'test'
+  ...
+# Subtest: rejects unsafe PostgreSQL configuration
+ok 82 - rejects unsafe PostgreSQL configuration
+  ---
+  duration_ms: 0.4121
+  type: 'test'
+  ...
+# Subtest: rejects an invalid application broker URL when comparison is required
+ok 83 - rejects an invalid application broker URL when comparison is required
+  ---
+  duration_ms: 0.5129
+  type: 'test'
+  ...
+# Subtest: gate-disabled live suite skips all tests without service connections
+ok 84 - gate-disabled live suite skips all tests without service connections
+  ---
+  duration_ms: 809.4692
+  type: 'test'
+  ...
+# Subtest: publisher initializes lazily, reuses one channel, and preserves queue and payload
+ok 85 - publisher initializes lazily, reuses one channel, and preserves queue and payload
+  ---
+  duration_ms: 3.7879
+  type: 'test'
+  ...
+# Subtest: concurrent publishes share one initialization attempt
+ok 86 - concurrent publishes share one initialization attempt
+  ---
+  duration_ms: 0.5366
+  type: 'test'
+  ...
+# Subtest: a nack fails the publish, closes the channel, and the next publish reconnects
+ok 87 - a nack fails the publish, closes the channel, and the next publish reconnects
+  ---
+  duration_ms: 0.6477
+  type: 'test'
+  ...
+# Subtest: a confirmation timeout returns false without retrying within the same call
+ok 88 - a confirmation timeout returns false without retrying within the same call
+  ---
+  duration_ms: 36.2376
+  type: 'test'
+  ...
+# Subtest: channel close and error events invalidate the cached channel
+ok 89 - channel close and error events invalidate the cached channel
+  ---
+  duration_ms: 2.2555
+  type: 'test'
+  ...
+# Subtest: a close event invalidates without attempting to close the channel
+ok 90 - a close event invalidates without attempting to close the channel
+  ---
+  duration_ms: 1.0478
+  type: 'test'
+  ...
+# Subtest: repeated error events close the failed channel at most once
+ok 91 - repeated error events close the failed channel at most once
+  ---
+  duration_ms: 1.3748
+  type: 'test'
+  ...
+# Subtest: a close event followed by an error never calls close on the channel
+ok 92 - a close event followed by an error never calls close on the channel
+  ---
+  duration_ms: 0.9485
+  type: 'test'
+  ...
+# Subtest: explicit publisher close after error cleanup does not close twice
+ok 93 - explicit publisher close after error cleanup does not close twice
+  ---
+  duration_ms: 0.925
+  type: 'test'
+  ...
+# Subtest: broker unavailability returns false and the cooldown limits reconnect attempts
+ok 94 - broker unavailability returns false and the cooldown limits reconnect attempts
+  ---
+  duration_ms: 0.5755
+  type: 'test'
+  ...
+# Subtest: a connection failure is retried on the next publish by default
+ok 95 - a connection failure is retried on the next publish by default
+  ---
+  duration_ms: 0.5538
+  type: 'test'
+  ...
+# Subtest: a rejected channel initialization returns false without throwing
+ok 96 - a rejected channel initialization returns false without throwing
+  ---
+  duration_ms: 0.414
+  type: 'test'
+  ...
+# Subtest: a failed queue declaration closes the channel and returns false
+ok 97 - a failed queue declaration closes the channel and returns false
+  ---
+  duration_ms: 0.4754
+  type: 'test'
+  ...
+# Subtest: a channel closed during initialization is not cached
+ok 98 - a channel closed during initialization is not cached
+  ---
+  duration_ms: 0.4765
+  type: 'test'
+  ...
+# Subtest: a late channel after the connection timeout is closed instead of leaked
+ok 99 - a late channel after the connection timeout is closed instead of leaked
+  ---
+  duration_ms: 22.7499
+  type: 'test'
+  ...
+# Subtest: close during initialization closes the late channel and prevents publishing
+ok 100 - close during initialization closes the late channel and prevents publishing
+  ---
+  duration_ms: 0.8199
+  type: 'test'
+  ...
+# Subtest: close is idempotent and prevents further publishing
+ok 101 - close is idempotent and prevents further publishing
+  ---
+  duration_ms: 0.4977
+  type: 'test'
+  ...
+# Subtest: serialization failure returns false before opening a channel
+ok 102 - serialization failure returns false before opening a channel
+  ---
+  duration_ms: 0.3595
+  type: 'test'
+  ...
+# Subtest: notificationQueueName resolves the environment at runtime
+ok 103 - notificationQueueName resolves the environment at runtime
+  ---
+  duration_ms: 0.4463
+  type: 'test'
+  ...
+# Subtest: rejects unauthenticated requests to every endpoint
+ok 104 - rejects unauthenticated requests to every endpoint
+  ---
+  duration_ms: 2614.2925
+  type: 'test'
+  ...
+# Subtest: rejects roles outside the customer/courier inbox scope
+ok 105 - rejects roles outside the customer/courier inbox scope
+  ---
+  duration_ms: 3.878
+  type: 'test'
+  ...
+# Subtest: customer retrieves only their own notifications in stable order
+ok 106 - customer retrieves only their own notifications in stable order
+  ---
+  duration_ms: 15.3925
+  type: 'test'
+  ...
+# Subtest: courier retrieves only their own notifications
+ok 107 - courier retrieves only their own notifications
+  ---
+  duration_ms: 5.4155
+  type: 'test'
+  ...
+# Subtest: a user cannot read or modify another user's notifications
+ok 108 - a user cannot read or modify another user's notifications
+  ---
+  duration_ms: 17.878
+  type: 'test'
+  ...
+# Subtest: paginates with a stable keyset cursor and no duplicates
+ok 109 - paginates with a stable keyset cursor and no duplicates
+  ---
+  duration_ms: 17.4742
+  type: 'test'
+  ...
+# Subtest: keyset pagination handles equal created_at timestamps without skipping rows
+ok 110 - keyset pagination handles equal created_at timestamps without skipping rows
+  ---
+  duration_ms: 8.8094
+  type: 'test'
+  ...
+# Subtest: validates pagination query parameters
+ok 111 - validates pagination query parameters
+  ---
+  duration_ms: 17.8176
+  type: 'test'
+  ...
+# Subtest: filters by read/unread status and notification type
+ok 112 - filters by read/unread status and notification type
+  ---
+  duration_ms: 14.2534
+  type: 'test'
+  ...
+# Subtest: returns accurate per-user unread counts
+ok 113 - returns accurate per-user unread counts
+  ---
+  duration_ms: 12.5709
+  type: 'test'
+  ...
+# Subtest: marks one notification as read and is idempotent
+ok 114 - marks one notification as read and is idempotent
+  ---
+  duration_ms: 13.7291
+  type: 'test'
+  ...
+# Subtest: rejects invalid ids and hides nonexistent or foreign notifications
+ok 115 - rejects invalid ids and hides nonexistent or foreign notifications
+  ---
+  duration_ms: 9.1814
+  type: 'test'
+  ...
+# Subtest: marks all remaining notifications as read and is idempotent
+ok 116 - marks all remaining notifications as read and is idempotent
+  ---
+  duration_ms: 17.1806
+  type: 'test'
+  ...
+# Subtest: getPreferences uses a conflict-update statement that always returns a row
+ok 117 - getPreferences uses a conflict-update statement that always returns a row
+  ---
+  duration_ms: 0.779
+  type: 'test'
+  ...
+# Subtest: simultaneous first-time preference reads both return a record
+ok 118 - simultaneous first-time preference reads both return a record
+  ---
+  duration_ms: 5.611
+  type: 'test'
+  ...
+# Subtest: retrieves persisted preferences and creates defaults for a new user
+ok 119 - retrieves persisted preferences and creates defaults for a new user
+  ---
+  duration_ms: 9.4292
+  type: 'test'
+  ...
+# Subtest: updates preferences partially and persists them per user
+ok 120 - updates preferences partially and persists them per user
+  ---
+  duration_ms: 15.7923
+  type: 'test'
+  ...
+# Subtest: creates defaults when a partial update is the first preference write
+ok 121 - creates defaults when a partial update is the first preference write
+  ---
+  duration_ms: 4.428
+  type: 'test'
+  ...
+# Subtest: rejects invalid preference payloads without changing saved values
+ok 122 - rejects invalid preference payloads without changing saved values
+  ---
+  duration_ms: 17.0988
+  type: 'test'
+  ...
+# Subtest: keeps the deprecated /inbox alias scoped to the caller
+ok 123 - keeps the deprecated /inbox alias scoped to the caller
+  ---
+  duration_ms: 4.2886
+  type: 'test'
+  ...
+# Subtest: marks notification responses as non-cacheable
+ok 124 - marks notification responses as non-cacheable
+  ---
+  duration_ms: 3.9331
+  type: 'test'
+  ...
+# Subtest: customer booking survives a new service instance and is isolated by customer
+ok 125 - customer booking survives a new service instance and is isolated by customer
+  ---
+  duration_ms: 2455.0923
+  type: 'test'
+  ...
+# Subtest: pricing changes persist and affect the next quote and booking
+ok 126 - pricing changes persist and affect the next quote and booking
+  ---
+  duration_ms: 21.7848
+  type: 'test'
+  ...
+# Subtest: zone edits and disabled zones persist
+ok 127 - zone edits and disabled zones persist
+  ---
+  duration_ms: 11.9082
+  type: 'test'
+  ...
+# Subtest: assignment and courier updates operate on real database parcels
+ok 128 - assignment and courier updates operate on real database parcels
+  ---
+  duration_ms: 55.4137
+  type: 'test'
+  ...
+# Subtest: daily courier list excludes old assignments
+ok 129 - daily courier list excludes old assignments
+  ---
+  duration_ms: 12.1567
+  type: 'test'
+  ...
+# Subtest: capacity enforcement and duplicate assignment are atomic
+ok 130 - capacity enforcement and duplicate assignment are atomic
+  ---
+  duration_ms: 20.9297
+  type: 'test'
+  ...
+# Subtest: failed delivery requires a reason and persists history
+ok 131 - failed delivery requires a reason and persists history
+  ---
+  duration_ms: 17.9171
+  type: 'test'
+  ...
+# Subtest: mock SMS delivery is durable, preference-aware and idempotent
+ok 132 - mock SMS delivery is durable, preference-aware and idempotent
+  ---
+  duration_ms: 30.6981
+  type: 'test'
+  ...
+# Subtest: merchant identity and parcel data are captured by the database trigger
+ok 133 - merchant identity and parcel data are captured by the database trigger
+  ---
+  duration_ms: 8.2966
+  type: 'test'
+  ...
+# Subtest: outbox retains unconfirmed events and clears only after both broker confirms
+ok 134 - outbox retains unconfirmed events and clears only after both broker confirms
+  ---
+  duration_ms: 17.2127
+  type: 'test'
+  ...
+# Subtest: webhook delivery retries survive a new service instance and deduplicate event IDs
+ok 135 - webhook delivery retries survive a new service instance and deduplicate event IDs
+  ---
+  duration_ms: 50.5588
+  type: 'test'
+  ...
+# Subtest: user administration blocks self-deactivation and non-admin actors
+ok 136 - user administration blocks self-deactivation and non-admin actors
+  ---
+  duration_ms: 6.7024
+  type: 'test'
+  ...
+# Subtest: migration is safe to apply again without dropping operational data
+ok 137 - migration is safe to apply again without dropping operational data
+  ---
+  duration_ms: 20.1109
+  type: 'test'
+  ...
+# Subtest: Supabase public roles cannot bypass the API to read private operational data
+ok 138 - Supabase public roles cannot bypass the API to read private operational data
+  ---
+  duration_ms: 8.7637
+  type: 'test'
+  ...
+# ============================================================
+# 🧪 RUNNING MEMBER 3: LIVE TRACKING WEBSOCKET UNIT TESTS
+# ============================================================
+# --- 1. Subscribing ---
+#   ✅ PASS: Subscribing sends a snapshot (input normalised to upper case)
+#   ✅ PASS: The snapshot carries the full public timeline
+#   ✅ PASS: The parcel is now being watched
+#   ✅ PASS: Subscribing twice to the same parcel does not double-count
+#   ✅ PASS: A malformed tracking number is rejected with 400
+#   ✅ PASS: An unknown tracking number is rejected with 404
+#   ✅ PASS: Failed subscriptions are not recorded
+#   ✅ PASS: An internal failure returns a generic 500 without leaking the cause
+#   ✅ PASS: A subscription that failed with 500 is not registered
+# --- 2. Change detection and pushes ---
+#   ✅ PASS: No update is pushed while nothing has changed
+#   ✅ PASS: A status change is pushed as an update
+#   ✅ PASS: Every watcher of that parcel receives it
+#   ✅ PASS: Watchers of other parcels don't receive it
+#   ✅ PASS: The same change is pushed only once
+#   ✅ PASS: One poll checks all watched parcels with a single query
+#   ✅ PASS: A change that happens during subscription is delivered on the next poll
+#   ✅ PASS: An earlier watcher still gets a change that happened before someone else subscribed
+#   ✅ PASS: The later subscriber starts from the current state
+# --- 3. Unsubscribe and disconnect ---
+#   ✅ PASS: An unsubscribed client receives no more updates
+#   ✅ PASS: Other watchers of the parcel still do
+#   ✅ PASS: Disconnecting the last watcher removes every watched parcel
+#   ✅ PASS: With nobody watching, polling does not touch the database
+# --- 4. Abuse limits ---
+#   ✅ PASS: Invalid JSON is rejected with 400
+#   ✅ PASS: A JSON value that is not an object is rejected: null
+#   ✅ PASS: A JSON value that is not an object is rejected: []
+#   ✅ PASS: A JSON value that is not an object is rejected: "just a string"
+#   ✅ PASS: Unknown message types are rejected
+#   ✅ PASS: A valid subscribe padded past 1024 bytes is still rejected
+#   ✅ PASS: One connection can follow 20 parcels
+#   ✅ PASS: The 21st parcel is refused with 429
+#   ✅ PASS: Re-subscribing to a parcel already followed still works at the cap
+#   ✅ PASS: Concurrent subscribes cannot exceed the per-connection cap
+#   ✅ PASS: After disconnect, nothing from the burst is still watched
+#   ✅ PASS: An unsubscribe sent while the subscribe is loading cancels it
+#   ✅ PASS: Messages beyond a burst of 10 are refused with 429
+#   ✅ PASS: The budget refills over time
+# --- 5. Robustness ---
+#   ✅ PASS: Closed sockets are skipped; open ones still get the update
+#   ✅ PASS: A failing database poll is logged, not thrown
+#   ✅ PASS: Polling recovers after a failure
+#   ✅ PASS: A socket that closes while subscribing is not registered
+#   ✅ PASS: A hung poll times out and the next poll still delivers updates
+#   ✅ PASS: An invalid TRACKING_POLL_MS falls back to 3000 ms instead of hammering the DB
+#   ✅ PASS: A TRACKING_POLL_MS below 500 ms is ignored
+# --- 6. Upgrade path parsing ---
+#   ✅ PASS: The tracking path is recognised with a query string
+#   ✅ PASS: Other paths are passed through
+#   ✅ PASS: Unparseable request targets return null instead of throwing (no process crash)
+# --- 7. End to end through a real WebSocket server ---
+#   ✅ PASS: A real client receives the snapshot over the socket
+#   ✅ PASS: A status change reaches the real client without reconnecting
+#   ✅ PASS: Binary frames are rejected with a JSON error
+#   ✅ PASS: Closing the socket removes its subscriptions on the server
+#   ✅ PASS: Connections beyond the cap are refused with close code 1013
+# ============================================================
+# 🎉 TEST SUMMARY: 51/51 assertions passed
+# ============================================================
+# Subtest: src\\modules\\tracking\\tracking.socket.test.ts
+ok 15 - src\\modules\\tracking\\tracking.socket.test.ts
+  ---
+  duration_ms: 796.1266
+  type: 'test'
+  ...
+# Subtest: webhook targets reject local/private IPs, private DNS answers and URL credentials
+ok 140 - webhook targets reject local/private IPs, private DNS answers and URL credentials
+  ---
+  duration_ms: 9.8912
+  type: 'test'
+  ...
+# Subtest: starts exactly one consumer and ignores duplicate starts
+ok 141 - starts exactly one consumer and ignores duplicate starts
+  ---
+  duration_ms: 2.6251
+  type: 'test'
+  ...
+# Subtest: unexpected channel close reconnects after one second
+ok 142 - unexpected channel close reconnects after one second
+  ---
+  duration_ms: 11.1378
+  type: 'test'
+  ...
+# Subtest: channel errors reconnect with backoff
+ok 143 - channel errors reconnect with backoff
+  ---
+  duration_ms: 6.5652
+  type: 'test'
+  ...
+# Subtest: reconnect backoff grows exponentially and is capped at 30 seconds
+ok 144 - reconnect backoff grows exponentially and is capped at 30 seconds
+  ---
+  duration_ms: 1.7149
+  type: 'test'
+  ...
+# Subtest: backoff resets to one second after a successful reconnect
+ok 145 - backoff resets to one second after a successful reconnect
+  ---
+  duration_ms: 1.7086
+  type: 'test'
+  ...
+# Subtest: duplicate disconnect events schedule only one reconnect loop
+ok 146 - duplicate disconnect events schedule only one reconnect loop
+  ---
+  duration_ms: 0.8333
+  type: 'test'
+  ...
+# Subtest: broker consumer cancellation schedules a reconnect
+ok 147 - broker consumer cancellation schedules a reconnect
+  ---
+  duration_ms: 0.74
+  type: 'test'
+  ...
+# Subtest: stop cancels and closes the active consumer exactly once
+ok 148 - stop cancels and closes the active consumer exactly once
+  ---
+  duration_ms: 0.6264
+  type: 'test'
+  ...
+# Subtest: stop while waiting clears the timer and prevents a new consumer
+ok 149 - stop while waiting clears the timer and prevents a new consumer
+  ---
+  duration_ms: 0.6009
+  type: 'test'
+  ...
+# Subtest: stop during an in-flight connection closes the late channel without consuming
+ok 150 - stop during an in-flight connection closes the late channel without consuming
+  ---
+  duration_ms: 0.635
+  type: 'test'
+  ...
+# Subtest: can start again after a clean stop
+ok 151 - can start again after a clean stop
+  ---
+  duration_ms: 0.3535
+  type: 'test'
+  ...
+# Subtest: a valid event is acknowledged only after successful processing
+ok 152 - a valid event is acknowledged only after successful processing
+  ---
+  duration_ms: 8.7431
+  type: 'test'
+  ...
+# Subtest: a duplicate event is acknowledged without a second database effect
+ok 153 - a duplicate event is acknowledged without a second database effect
+  ---
+  duration_ms: 0.5736
+  type: 'test'
+  ...
+# Subtest: malformed JSON goes to the DLQ and is then acknowledged
+ok 154 - malformed JSON goes to the DLQ and is then acknowledged
+  ---
+  duration_ms: 2.9824
+  type: 'test'
+  ...
+# Subtest: a schema-invalid event goes to the DLQ and is then acknowledged
+ok 155 - a schema-invalid event goes to the DLQ and is then acknowledged
+  ---
+  duration_ms: 1.3277
+  type: 'test'
+  ...
+# Subtest: an unsupported event is acknowledged and ignored
+ok 156 - an unsupported event is acknowledged and ignored
+  ---
+  duration_ms: 0.3182
+  type: 'test'
+  ...
+# Subtest: a temporary database failure is republished before the original is acknowledged
+ok 157 - a temporary database failure is republished before the original is acknowledged
+  ---
+  duration_ms: 0.5793
+  type: 'test'
+  ...
+# Subtest: a pending publisher confirm blocks the acknowledgement
+ok 158 - a pending publisher confirm blocks the acknowledgement
+  ---
+  duration_ms: 9.9388
+  type: 'test'
+  ...
+# Subtest: retries are bounded and then moved to the DLQ
+ok 159 - retries are bounded and then moved to the DLQ
+  ---
+  duration_ms: 0.6693
+  type: 'test'
+  ...
+# Subtest: a missing parcel is treated as transient and retried
+ok 160 - a missing parcel is treated as transient and retried
+  ---
+  duration_ms: 0.4659
+  type: 'test'
+  ...
+# Subtest: an assignment with no visible courier is retried without trusting the payload
+ok 161 - an assignment with no visible courier is retried without trusting the payload
+  ---
+  duration_ms: 0.5023
+  type: 'test'
+  ...
+# Subtest: a parcel with no recipients is acknowledged as ignored
+ok 162 - a parcel with no recipients is acknowledged as ignored
+  ---
+  duration_ms: 0.3192
+  type: 'test'
+  ...
+# Subtest: if the DLQ copy cannot be confirmed the message is not acknowledged
+ok 163 - if the DLQ copy cannot be confirmed the message is not acknowledged
+  ---
+  duration_ms: 0.3244
+  type: 'test'
+  ...
+# Subtest: if the retry copy cannot be confirmed the message is not acknowledged
+ok 164 - if the retry copy cannot be confirmed the message is not acknowledged
+  ---
+  duration_ms: 0.3498
+  type: 'test'
+  ...
+1..164
+# tests 164
+# suites 0
+# pass 164
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31937.1352
+# start of coverage report
+# ---------------------------------------------------------------------------
+# file                      | line % | branch % | funcs % | uncovered lines
+# ---------------------------------------------------------------------------
+# src                       |        |          |         | 
+#  modules                  |        |          |         | 
+#   booking                 |        |          |         | 
+#    booking.persistence.ts | 100.00 |   100.00 |  100.00 | 
+#    booking.routes.ts      |  93.88 |    63.64 |  100.00 | 27 41-42
+#   courier                 |        |          |         | 
+#    courier.database.ts    | 100.00 |    77.78 |  100.00 | 
+#   dispatch                |        |          |         | 
+#    dispatch.database.ts   |  73.91 |    72.73 |   50.00 | 17-25 30-32
+#   operations              |        |          |         | 
+#    pricing.ts             | 100.00 |    73.33 |  100.00 | 
+#   webhooks                |        |          |         | 
+#    webhook-target.ts      |  86.67 |    86.21 |  100.00 | 7-8
+#    webhook.database.ts    |  91.67 |    74.07 |   81.82 | 22-23 25-28
+#  workers                  |        |          |         | 
+#   event-outbox.ts         |  72.97 |    88.89 |   37.50 | 9-10 21-25 27-29
+# ---------------------------------------------------------------------------
+# all files                 |  91.22 |    78.11 |   78.69 | 
+# ---------------------------------------------------------------------------
+# end of coverage report

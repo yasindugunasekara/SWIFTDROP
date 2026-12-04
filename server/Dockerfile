@@ -24,6 +24,7 @@ COPY package*.json ./
 COPY --from=production-dependencies /app/node_modules ./node_modules
 
 COPY --from=builder /app/dist ./dist
+COPY src/database/migrations ./dist/database/migrations
 RUN mkdir -p uploads && chown node:node uploads
 
 USER node

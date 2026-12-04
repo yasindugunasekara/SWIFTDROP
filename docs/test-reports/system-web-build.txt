@@ -1,0 +1,72 @@
+
+> web@0.1.0 prebuild
+> npm --prefix ../server run build
+
+
+> swiftdrop-server@1.0.0 build
+> tsc
+
+
+> web@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+✓ Running next.config.ts took 113ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.2s
+  Running TypeScript ...
+  Finished TypeScript in 1680ms ...
+  Collecting page data using 21 workers ...
+  Generating static pages using 21 workers (0/33) ...
+  Generating static pages using 21 workers (8/33) 
+  Generating static pages using 21 workers (16/33) 
+  Generating static pages using 21 workers (24/33) 
+✓ Generating static pages using 21 workers (33/33) in 1181ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /account-applications
+├ ○ /admin
+├ ○ /admin/analytics
+├ ○ /admin/applications
+├ ○ /admin/profile
+├ ○ /analytics
+├ ○ /approval
+├ ○ /assistant
+├ ○ /auth/callback
+├ ○ /booking
+├ ○ /config
+├ ○ /dispatch
+├ ○ /exceptions
+├ ○ /forgot-password
+├ ○ /history
+├   /history/[trackingNumber]
+│ └ ◐ /history/[trackingNumber]
+├   /history/[trackingNumber]/receipt
+│ └ ◐ /history/[trackingNumber]/receipt
+├ ○ /icon.png
+├ ○ /icon.svg
+├ ○ /inbox
+├ ○ /login
+├ ○ /portal
+├ ○ /register
+├ ○ /reset-password
+├ ○ /tasks
+├ ○ /tracking
+├   /tracking/[id]
+│ └ ◐ /tracking/[id]
+└ ○ /webhooks
+
+Route (pages)
+─ ƒ /api/[...path]
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+

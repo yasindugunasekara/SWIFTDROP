@@ -9,6 +9,7 @@ import {
   TextInput,
   TouchableOpacity,
   SafeAreaView,
+  ScrollView,
   StatusBar,
   KeyboardAvoidingView,
   Platform,
@@ -51,8 +52,6 @@ export default function LoginScreen({ onLoginSuccess, onBack, onRegister, notice
   const [frameHeight, setFrameHeight] = useState(Math.min(height, 900));
   const compact = frameHeight < 800;
   const tight = frameHeight < 640;
-  const minimal = frameHeight < 440;
-  const showSecondary = frameHeight >= 440 && !(focusedField && frameHeight < 560);
   const styles = {
     ...authStyles, ...loginStyles,
     topBar: [loginStyles.topBar, compact && fixedStyles.compactTopBar],
@@ -60,7 +59,7 @@ export default function LoginScreen({ onLoginSuccess, onBack, onRegister, notice
     welcomeTitle: [loginStyles.welcomeTitle, compact && fixedStyles.compactTitle],
     inputGroup: [loginStyles.inputGroup, compact && fixedStyles.compactInputGroup],
     input: [loginStyles.input, compact && fixedStyles.compactInput],
-    formSection: [loginStyles.formSection, compact && fixedStyles.compactForm, !showSecondary && fixedStyles.keyboardForm],
+    formSection: [loginStyles.formSection, compact && fixedStyles.compactForm],
     recoveryRow: [loginStyles.recoveryRow, compact && fixedStyles.compactRecovery],
     loginButton: [loginStyles.loginButton, compact && fixedStyles.compactButton],
     googleDivider: [loginStyles.googleDivider, compact && fixedStyles.compactDivider],
@@ -119,32 +118,31 @@ export default function LoginScreen({ onLoginSuccess, onBack, onRegister, notice
         enabled={Platform.OS !== 'web'}
         style={{ flex: 1 }}
       >
-        <View
-          style={fixedStyles.container}
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={fixedStyles.container}
           onLayout={event => { const next = event.nativeEvent.layout.height; if (next > 0) setFrameHeight(next); }}
         >
-          {/* A sibling backdrop cannot intercept or dismiss an input's tap. */}
-          <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} accessible={false} />
           <View style={fixedStyles.content}>
           {/* Top Bar with Back Button */}
-          {!minimal && <View style={styles.topBar}>
+          <View style={styles.topBar}>
             <AuthBackButton onPress={onBack} disabled={busy} label="Back to home" />
             <Text style={styles.logoText}>
               swiftdrop<Text style={styles.logoDot}>.</Text>
             </Text>
-          </View>}
+          </View>
 
           {/* Greeting */}
-          {!tight && <View style={styles.headerBlock}>
+          <View style={styles.headerBlock}>
             <Text style={styles.welcomeTitle}>Welcome back</Text>
             <Text style={styles.subtitle}>Sign in to your SwiftDrop account.</Text>
-          </View>}
+          </View>
 
-          {notice && !error && !resetMessage ? <Text style={styles.error} numberOfLines={2} accessibilityRole="alert">{notice}</Text> : null}
+          {notice && !error && !resetMessage ? <Text style={styles.error} accessibilityRole="alert">{notice}</Text> : null}
           {/* Form Fields */}
           <View style={styles.formSection}>
             <View style={styles.inputGroup}>
-              {!minimal && <Text style={styles.label}>Email address</Text>}
+              <Text style={styles.label}>Email address</Text>
               <TextInput
                 key="login-email"
                 style={[styles.input, focusedField === 'email' && styles.inputFocused]}
@@ -168,7 +166,7 @@ export default function LoginScreen({ onLoginSuccess, onBack, onRegister, notice
             </View>
 
             <View style={styles.passwordGroup}>
-                {!minimal && <Text style={styles.label}>Password</Text>}
+                <Text style={styles.label}>Password</Text>
               <View style={styles.passwordControl}>
               <TextInput
                 key="login-password"
@@ -204,10 +202,10 @@ export default function LoginScreen({ onLoginSuccess, onBack, onRegister, notice
               </TouchableOpacity>
             </View>
 
-            {error ? <Text accessibilityRole="alert" numberOfLines={2} style={styles.error}>{error}</Text> : null}
+            {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
             {resetMessage ? <View accessibilityLiveRegion="polite" style={styles.resetNotice}>
               {!tight && <Text style={styles.resetTitle}>Check your inbox</Text>}
-              <Text style={styles.resetText} numberOfLines={tight ? 2 : 3}>{resetMessage}</Text>
+              <Text style={styles.resetText}>{resetMessage}</Text>
             </View> : null}
 
             {/* Login Button */}
@@ -226,12 +224,6 @@ export default function LoginScreen({ onLoginSuccess, onBack, onRegister, notice
             </TouchableOpacity>
           </View>
 
-          {showSecondary && (frameHeight < 560 ? <View style={fixedStyles.smallActions}>
-            <TouchableOpacity style={fixedStyles.smallGoogle} onPress={handleGoogle} disabled={busy} accessibilityRole="button" accessibilityLabel="Continue with Google">
-              <Text style={styles.googleMark} accessibilityElementsHidden>G</Text><Text style={styles.googleText}>Google</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.createAccountButton} onPress={() => onRegister()} disabled={busy} accessibilityRole="button"><Text style={styles.signupLink}>Create an account</Text></TouchableOpacity>
-          </View> : <>
           <View style={styles.googleDivider}><View style={styles.dividerLine} /><Text style={styles.dividerText}>or</Text><View style={styles.dividerLine} /></View>
           <TouchableOpacity onPress={handleGoogle} disabled={busy} accessibilityRole="button" accessibilityState={{ disabled: busy }} accessibilityLabel="Continue with Google" style={[styles.googleButton, busy && styles.buttonDisabled]} activeOpacity={0.65}>
             <Text style={styles.googleMark} accessibilityElementsHidden>G</Text><Text style={styles.googleText}>Continue with Google</Text>
@@ -243,16 +235,15 @@ export default function LoginScreen({ onLoginSuccess, onBack, onRegister, notice
               <Text style={styles.signupLink}>Create an account</Text>
             </TouchableOpacity>
           </View>
-          {demoRoles.length > 0 && !(tight && (error || resetMessage || notice)) && <View style={styles.demoSection}>
+          {demoRoles.length > 0 && <View style={styles.demoSection}>
             <TouchableOpacity style={styles.demoDisclosure} onPress={() => { Keyboard.dismiss(); setShowDemos(true); }} disabled={busy}
               accessibilityRole="button" accessibilityState={{ expanded: showDemos, disabled: busy }} activeOpacity={0.6}>
               <Text style={styles.demoLabel}>Explore a demo</Text>
               <Text style={styles.demoChevron} accessibilityElementsHidden>+</Text>
             </TouchableOpacity>
           </View>}
-          </>)}
           </View>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
       <Modal visible={showDemos} transparent animationType="fade" onRequestClose={() => setShowDemos(false)}>
         <View style={fixedStyles.modalBackdrop}>
@@ -364,7 +355,7 @@ const loginStyles = StyleSheet.create({
   demoButtonText: { color: '#515154', fontSize: 13, fontWeight: '500' },
 });
 const fixedStyles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
+  container: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
   content: { width: '100%', maxWidth: 384, alignSelf: 'center' },
   compactTopBar: { marginBottom: 12 },
   compactHeader: { marginBottom: 18 },
@@ -372,14 +363,11 @@ const fixedStyles = StyleSheet.create({
   compactInputGroup: { marginBottom: 12 },
   compactInput: { minHeight: 48, paddingVertical: 11 },
   compactForm: { marginBottom: 16 },
-  keyboardForm: { marginBottom: 0 },
   compactRecovery: { marginTop: 0, marginBottom: 4 },
   compactButton: { minHeight: 48 },
   compactDivider: { marginBottom: 12 },
   compactGoogle: { minHeight: 48, marginBottom: 4 },
   compactDemo: { marginTop: 8, paddingTop: 0 },
-  smallActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  smallGoogle: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderColor: '#e5e5ea', borderRadius: 12 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.28)', justifyContent: 'center', alignItems: 'center', padding: 24 },
   demoSheet: { width: '100%', maxWidth: 360, backgroundColor: '#ffffff', borderRadius: 24, padding: 24 },
   sheetTitle: { fontSize: 20, fontWeight: '600', color: '#1d1d1f', marginBottom: 16 },
