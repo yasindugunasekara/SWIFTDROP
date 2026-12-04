@@ -3,13 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { getStoredUser, loadAuthenticatedUser, subscribeAuth, updateMyProfile } from '../../lib/auth';
 
-interface Props {
-  onLogout: () => Promise<void>;
-  loggingOut: boolean;
-  logoutError: string;
-}
-
-export default function CustomerProfileMenu({ onLogout, loggingOut, logoutError }: Props) {
+export default function CustomerProfileMenu() {
   const user = useSyncExternalStore(subscribeAuth, getStoredUser, () => null);
   const dialog = useRef<HTMLDialogElement>(null);
   const request = useRef(0);
@@ -45,8 +39,9 @@ export default function CustomerProfileMenu({ onLogout, loggingOut, logoutError 
   return <>
     <button type="button" aria-label="View your profile" aria-haspopup="dialog"
       onClick={() => { dialog.current?.showModal(); void refreshProfile(); }}
-      className="w-10 h-10 rounded-full bg-[#ff7a00] text-white flex items-center justify-center font-black text-sm shadow-sm ring-2 ring-orange-100 hover:bg-orange-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-500">
-      {initials}
+      className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50 px-3 py-2 text-left hover:border-[#ff6600]">
+      <span aria-hidden="true" className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#ff6600] text-xs font-black text-white">{initials}</span>
+      <span className="text-sm font-bold text-slate-900">My profile</span>
     </button>
     <dialog ref={dialog} aria-labelledby="customer-profile-title"
       onCancel={() => { request.current++; }}
@@ -77,19 +72,14 @@ export default function CustomerProfileMenu({ onLogout, loggingOut, logoutError 
           catch (failure) { setError(failure instanceof Error ? failure.message : 'Unable to save your profile.'); }
           finally { savePending.current = false; setSaving(false); }
         }}>
-          <label className="block text-sm">Full name<input className="mt-1 w-full rounded-lg border p-2" required minLength={2} maxLength={150} value={fullName} onChange={event => setFullName(event.target.value)} disabled={saving || loggingOut} /></label>
-          <label className="block text-sm">Phone number<input className="mt-1 w-full rounded-lg border p-2" type="tel" maxLength={30} value={phone} onChange={event => setPhone(event.target.value)} disabled={saving || loggingOut} /></label>
-          <button className="mr-4 font-semibold text-orange-600" disabled={saving || loggingOut}>{saving ? 'Saving...' : 'Save profile'}</button>
+          <label className="block text-sm">Full name<input className="mt-1 w-full rounded-lg border p-2" required minLength={2} maxLength={150} value={fullName} onChange={event => setFullName(event.target.value)} disabled={saving} /></label>
+          <label className="block text-sm">Phone number<input className="mt-1 w-full rounded-lg border p-2" type="tel" maxLength={30} value={phone} onChange={event => setPhone(event.target.value)} disabled={saving} /></label>
+          <button className="mr-4 font-semibold text-orange-600" disabled={saving}>{saving ? 'Saving...' : 'Save profile'}</button>
           <button type="button" disabled={saving} onClick={() => setEditing(false)}>Cancel</button>
-        </form> : <button type="button" className="mt-5 font-semibold text-orange-600" disabled={loading || loggingOut} onClick={() => { setFullName(user?.fullName || ''); setPhone(user?.phone || ''); setNotice(''); setEditing(true); }}>Edit profile</button>}
+        </form> : <button type="button" className="mt-5 font-semibold text-orange-600" disabled={loading} onClick={() => { setFullName(user?.fullName || ''); setPhone(user?.phone || ''); setNotice(''); setEditing(true); }}>Edit profile</button>}
         {notice && <p role="status" className="mt-3 text-sm text-green-700">{notice}</p>}
         {loading && <p role="status" className="mt-4 text-xs text-slate-500">Refreshing your details...</p>}
         {error && <div role="alert" className="mt-4 text-sm text-red-700"><p>{error}</p><button type="button" onClick={() => void refreshProfile()} className="mt-2 font-semibold underline">Try again</button></div>}
-        <button type="button" disabled={loggingOut} onClick={() => void onLogout()}
-          className="mt-7 w-full rounded-xl bg-[#ff6600] px-4 py-3 text-sm font-bold text-white hover:bg-orange-600 disabled:cursor-wait disabled:opacity-60">
-          {loggingOut ? 'Logging out...' : 'Logout'}
-        </button>
-        {logoutError && <p role="alert" className="mt-3 text-sm text-red-700">{logoutError}</p>}
       </div>
     </dialog>
   </>;

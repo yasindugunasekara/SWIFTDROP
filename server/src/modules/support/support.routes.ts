@@ -81,6 +81,9 @@ router.post(
         exception: createdException,
       });
     } catch (err: any) {
+      if (err.message?.startsWith('Parcel not found')) {
+        return res.status(404).json({ error: 'No parcel has that tracking number.' });
+      }
       console.error('support operation unavailable');
       return res.status(500).json({ error: 'Failed to log exception' });
     }

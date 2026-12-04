@@ -35,6 +35,7 @@ export async function quoteDelivery(input: { weightKg: number; lengthCm?: number
 export async function saveServiceConfig(updates: Record<string, unknown>, database: OperationalDatabase = db) {
   const { zones, ...settings } = updates;
   // One statement: settings and zones commit together, also with the HTTPS SQL bridge.
+  // The bridge can only run a WITH statement that returns rows, hence RETURNING.
   await database.query(`WITH updated AS (
     UPDATE public.service_settings SET settings=settings || $1::jsonb,updated_at=now() WHERE id=true RETURNING id
   ), zone_inputs AS (
@@ -43,7 +44,7 @@ export async function saveServiceConfig(updates: Record<string, unknown>, databa
     SELECT CASE WHEN id ~* '^[0-9a-f]{8}-[0-9a-f-]{27}$' THEN id::uuid ELSE gen_random_uuid() END,
       "zoneName","baseRate","perKgRate","perKmRate",coalesce("isActive",true) FROM zone_inputs
     ON CONFLICT(id) DO UPDATE SET zone_name=excluded.zone_name,base_rate=excluded.base_rate,
-      per_kg_rate=excluded.per_kg_rate,per_km_rate=excluded.per_km_rate,is_active=excluded.is_active`,
+      per_kg_rate=excluded.per_kg_rate,per_km_rate=excluded.per_km_rate,is_active=excluded.is_active RETURNING id`,
     [JSON.stringify(settings), JSON.stringify(zones ?? [])]);
   return loadServiceConfig(database);
 }

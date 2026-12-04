@@ -1,19 +1,15 @@
 'use client';
-import LoadingState from '../../../../components/ui/LoadingState';
+import LoadingState from '../../../components/ui/LoadingState';
 
 
 import { useEffect, useState } from 'react';
-import { API_DOCS_BASE, ApiKeyRecord, MerchantProfile, formatDate, merchantApi } from './merchant-api';
+import { ApiKeyRecord, formatDate, merchantApi } from './merchant-api';
+import { useMerchant } from './MerchantShell';
 
 const MAX_ACTIVE_KEYS = 5;
 
-export default function CredentialsPanel({
-  merchant,
-  onAuthError,
-}: {
-  merchant: MerchantProfile;
-  onAuthError: (e: unknown) => boolean;
-}) {
+export default function CredentialsPanel() {
+  const { merchant } = useMerchant();
   const [keys, setKeys] = useState<ApiKeyRecord[]>([]);
   const [reloadTick, setReloadTick] = useState(0);
   const [loadedTick, setLoadedTick] = useState(-1);
@@ -40,14 +36,14 @@ export default function CredentialsPanel({
         setLoadedTick(reloadTick);
       })
       .catch((e) => {
-        if (cancelled || onAuthError(e)) return;
+        if (cancelled) return;
         setError(e instanceof Error ? e.message : 'Failed to load API keys');
         setLoadedTick(reloadTick);
       });
     return () => {
       cancelled = true;
     };
-  }, [reloadTick, onAuthError]);
+  }, [reloadTick]);
 
   const generate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +55,7 @@ export default function CredentialsPanel({
       setName('');
       load();
     } catch (err) {
-      if (!onAuthError(err)) setError(err instanceof Error ? err.message : 'Could not generate key');
+      setError(err instanceof Error ? err.message : 'Could not generate key');
     } finally {
       setBusy(false);
     }
@@ -71,7 +67,7 @@ export default function CredentialsPanel({
       await merchantApi.revokeKey(id);
       load();
     } catch (err) {
-      if (!onAuthError(err)) setError(err instanceof Error ? err.message : 'Could not revoke key');
+      setError(err instanceof Error ? err.message : 'Could not revoke key');
     }
   };
 
@@ -85,7 +81,7 @@ export default function CredentialsPanel({
     }
   };
 
-  const curl = `curl -X POST ${API_DOCS_BASE}/merchant/partner/orders \\
+  const curl = `curl -X POST ${typeof window === 'undefined' ? '' : window.location.origin}/api/v1/merchant/partner/orders \\
   -H "X-API-Key: ${revealed?.apiKey ?? 'sw_live_YOUR_KEY'}" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -155,7 +151,7 @@ export default function CredentialsPanel({
                 onClick={() => copy(revealed.apiKey, 'key')}
                 className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
               >
-                {copied === 'key' ? '✓ Copied' : 'Copy'}
+                {copied === 'key' ? 'Copied' : 'Copy'}
               </button>
             </div>
             <button type="button" onClick={() => setRevealed(null)} className="mt-2 text-[11px] font-bold text-emerald-800 hover:underline cursor-pointer">
@@ -221,7 +217,7 @@ export default function CredentialsPanel({
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-black">Quickstart: create an order</h3>
           <button type="button" onClick={() => copy(curl, 'curl')} className="text-xs font-bold text-orange-300 hover:text-orange-200 cursor-pointer">
-            {copied === 'curl' ? '✓ Copied' : 'Copy'}
+            {copied === 'curl' ? 'Copied' : 'Copy'}
           </button>
         </div>
         <pre className="text-[11px] leading-relaxed font-mono text-slate-200 overflow-x-auto whitespace-pre">{curl}</pre>

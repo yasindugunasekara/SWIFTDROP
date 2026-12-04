@@ -199,7 +199,8 @@ export class SupportService {
     // 1. Resolve parcel UUID
     const parcelRes = await db.query(
       `SELECT id, tracking_number FROM parcels WHERE id::text = $1 OR tracking_number = $1 LIMIT 1`,
-      [data.parcelId]
+      // The dispatch screens show tracking numbers with a leading "#".
+      [data.parcelId.trim().replace(/^#/, '')]
     );
 
     if (parcelRes.rows.length === 0) {

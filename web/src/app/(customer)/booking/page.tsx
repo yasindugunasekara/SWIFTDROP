@@ -1,23 +1,3 @@
-'use client';
-import {useState,useSyncExternalStore} from 'react';
-import Link from 'next/link';
-import {fetchApi} from '../../../lib/api';
-import {getStoredUser,subscribeAuth} from '../../../lib/auth';
-import CustomerHeader from '../../../components/tracking/CustomerHeader';
-type Quote={totalFee:number;currency:string;baseFee:number;weightFee:number;distanceFee:number;discount:number;estimatedDelivery:string};
-export default function CustomerBooking(){
- const user=useSyncExternalStore(subscribeAuth,getStoredUser,()=>null);
- const [form,setForm]=useState({senderName:'',senderPhone:'',pickupAddress:'',recipientName:'',recipientPhone:'',dropoffAddress:'',weightKg:'1',lengthCm:'20',widthCm:'15',heightCm:'10',category:'Parcels',specialInstructions:'',promoCode:''});
- const [quote,setQuote]=useState<Quote|null>(null),[tracking,setTracking]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- const payload=()=>({...form,senderName:form.senderName||user?.fullName||'',senderPhone:form.senderPhone||user?.phone||'',weightKg:Number(form.weightKg),lengthCm:Number(form.lengthCm),widthCm:Number(form.widthCm),heightCm:Number(form.heightCm),paymentMethod:'cod'});
- const change=(key:keyof typeof form,value:string)=>{setForm({...form,[key]:value});setQuote(null);setError('');};
- async function estimate(){setBusy(true);setError('');try{const result=await fetchApi<{quote:Quote}>('/booking/quote',{method:'POST',body:JSON.stringify(payload())});setQuote(result.quote);}catch(e){setError(e instanceof Error?e.message:'Unable to calculate fee');}finally{setBusy(false);}}
- async function confirm(){if(!quote)return;setBusy(true);setError('');try{const result=await fetchApi<{trackingNumber:string}>('/booking/create',{method:'POST',body:JSON.stringify({...payload(),clientFeeEstimate:quote.totalFee})});setTracking(result.trackingNumber);}catch(e){setQuote(null);setError(e instanceof Error?e.message:'Unable to save booking');}finally{setBusy(false);}}
- return <div><CustomerHeader badge="Book a delivery"/><div className="mx-auto max-w-4xl px-6 py-8"><div className="mb-6 flex flex-wrap items-center justify-between gap-4"><h1 className="text-3xl font-black">Send a parcel</h1><nav className="flex gap-5 text-sm font-bold"><Link href="/history">My deliveries</Link><Link href="/inbox">Notifications</Link><Link href="/assistant">Delivery assistant</Link></nav></div>
- {error&&<p role="alert" className="my-4 text-red-700">{error}</p>}{tracking?<div role="status" className="rounded-2xl border p-8"><h2 className="text-xl font-bold">Delivery booked</h2><p className="my-4">{tracking}</p><Link className="text-orange-700 underline" href={`/tracking/${tracking}`}>Track this delivery</Link><Link href="/history" className="ml-5 underline">View history and receipt</Link><button onClick={()=>{setTracking('');setQuote(null);}} className="mt-5 block rounded-lg border px-4 py-2">Book another parcel</button></div>:<form onSubmit={e=>{e.preventDefault();void(quote?confirm():estimate());}} className="space-y-6 rounded-2xl border border-slate-200 p-6">
- <div className="grid gap-4 sm:grid-cols-2">{([['senderName','Sender name'],['senderPhone','Sender phone'],['pickupAddress','Pickup address'],['recipientName','Recipient name'],['recipientPhone','Recipient phone'],['dropoffAddress','Delivery address'],['weightKg','Weight (kg)'],['lengthCm','Length (cm)'],['widthCm','Width (cm)'],['heightCm','Height (cm)'],['promoCode','Promotion code (optional)']] as const).map(([key,label])=><label key={key} className="text-sm font-bold">{label}<input required={key!=='promoCode'} type={['weightKg','lengthCm','widthCm','heightCm'].includes(key)?'number':'text'} min="0.1" step="0.1" maxLength={1000} value={form[key]} onChange={e=>change(key,e.target.value)} className="mt-1 block w-full rounded-xl border p-3"/></label>)}</div>
- <label className="block text-sm font-bold">Special instructions<textarea maxLength={2000} value={form.specialInstructions} onChange={e=>change('specialInstructions',e.target.value)} className="mt-1 block w-full rounded-xl border p-3"/></label>
- {quote&&<div role="status" className="rounded-xl bg-orange-50 p-5"><h2 className="font-bold">Estimated delivery fee</h2><p className="my-2 text-2xl font-black">{quote.currency} {quote.totalFee.toFixed(2)}</p><p className="text-sm">Base {quote.baseFee.toFixed(2)} + weight {quote.weightFee.toFixed(2)} + distance {quote.distanceFee.toFixed(2)} - discount {quote.discount.toFixed(2)}.</p><p className="text-sm">Distance estimate assumes 10 km. {quote.estimatedDelivery}. Payment collected on delivery.</p></div>}
- <button disabled={busy} className="rounded-xl bg-orange-600 px-6 py-3 font-bold text-white disabled:opacity-50">{busy?'Please wait...':quote?'Confirm delivery request':'Get delivery fee'}</button></form>}
- </div></div>;
-}
+import BookDelivery from '../_components/BookDelivery';
+export const instant = false;
+export default function Page() { return <BookDelivery />; }

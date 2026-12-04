@@ -11,7 +11,9 @@ const columns=`p.id,p.tracking_number AS "trackingNumber",p.sender_name AS "send
 export class DatabaseCourierService {
   constructor(private database: OperationalDatabase = db) {}
   async getAssignedJobs(courierId: string, filter?: string): Promise<AssignedJob[]> {
-    const result=await this.database.query(`SELECT ${columns} FROM public.courier_assignments ca
+    const result=await this.database.query(`SELECT ${columns},(SELECT jsonb_build_object('photoUrl',d.photo_url,'createdAt',d.created_at)
+      FROM public.courier_delivery_proofs d WHERE d.parcel_id=p.id ORDER BY d.created_at DESC LIMIT 1) AS "latestProof"
+      FROM public.courier_assignments ca
       JOIN public.parcels p ON p.id=ca.parcel_id JOIN public.users u ON u.id=ca.courier_id
       WHERE ca.courier_id=$1 AND ca.is_active
       AND DATE(ca.assigned_at AT TIME ZONE 'Asia/Colombo')=DATE(now() AT TIME ZONE 'Asia/Colombo')

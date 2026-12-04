@@ -4,14 +4,17 @@ import { authenticateToken, type AuthRequest } from '../../middleware/auth.js';
 import { requireRoles } from '../../middleware/rbac.js';
 import { bookingPersistence } from './booking.persistence.js';
 
+const address = z.string().trim().min(3).max(1000);
 export const quoteRequestSchema = z.object({
-  pickupAddress:z.string().trim().min(3).max(1000),dropoffAddress:z.string().trim().min(3).max(1000),
+  // Addresses do not affect the price, so a quote can be shown before they are entered.
+  pickupAddress:address.optional(),dropoffAddress:address.optional(),
   weightKg:z.number().positive().max(100),category:z.string().trim().max(50).optional(),
   lengthCm:z.number().positive().max(500).optional(),widthCm:z.number().positive().max(500).optional(),
   heightCm:z.number().positive().max(500).optional(),promoCode:z.string().trim().max(30).optional(),
   zoneId:z.guid().optional(),distanceKm:z.number().nonnegative().max(2000).optional()
 });
 export const createBookingSchema = quoteRequestSchema.extend({
+  pickupAddress:address,dropoffAddress:address,
   senderName:z.string().trim().min(2).max(150),senderPhone:z.string().trim().min(5).max(30),
   recipientName:z.string().trim().min(2).max(150),recipientPhone:z.string().trim().min(5).max(30),
   category:z.string().trim().max(50).default('Parcels'),lengthCm:z.number().positive().max(500).default(20),
@@ -22,6 +25,10 @@ export const createBookingSchema = quoteRequestSchema.extend({
 
 export function createBookingRouter(authenticate: RequestHandler = authenticateToken, persistence = bookingPersistence) {
   const router=Router();
+  router.get('/zones',async(_req,res)=>{
+    try {res.json({zones:await persistence.zones()});}
+    catch {res.status(503).json({error:'Delivery areas are temporarily unavailable.'});}
+  });
   router.post('/quote',async(req,res)=>{
     try { res.json({success:true,quote:await persistence.quote(quoteRequestSchema.parse(req.body))}); }
     catch(error) {

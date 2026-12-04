@@ -1,9 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { clearAuthSession } from '../../lib/auth';
-import { fetchApi } from '../../lib/api';
+import { fetchApi } from '../../../lib/api';
 
 interface AnalyticsKPIs {
   totalDispatched: number;
@@ -43,11 +41,6 @@ export default function AnalyticsDashboardPage() {
 
   const [couriers, setCouriers] = useState<CourierPerformance[]>([]);
 
-  const handleLogout = async () => {
-    try { await clearAuthSession(); window.location.href = '/login'; }
-    catch { alert('Unable to sign out securely. Check your connection and retry.'); }
-  };
-
   // Fetch telemetry from backend API
   useEffect(() => {
     const fetchAnalyticsData = async () => {
@@ -86,148 +79,15 @@ export default function AnalyticsDashboardPage() {
 
   if(fetchError)return <div role="alert" className="p-10">{fetchError}<button onClick={()=>location.reload()} className="ml-5 underline">Retry</button></div>;
   return (
-    <div className="w-full min-h-screen bg-white flex flex-col lg:flex-row font-sans antialiased text-slate-800">
+    <div className="w-full min-h-screen bg-white flex flex-col font-sans antialiased text-slate-800">
 
-      {/* ========================================================================= */}
-      {/* COLUMN 1: LEFT NAVIGATION SIDEBAR (Identical to Dispatcher Console) */}
-      {/* ========================================================================= */}
-      <aside className="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-slate-100 p-6 flex flex-col justify-between flex-shrink-0">
-        <div>
-          {/* Brand Logo */}
-          <Link href="/" className="inline-flex items-center gap-1.5 mb-8 group">
-            <span className="text-2xl font-black tracking-tight text-slate-900">
-              swiftdrop<span className="text-[#ff6600]">.</span>
-            </span>
-          </Link>
-
-          {/* Operations Role Pill */}
-          <div className="flex items-center gap-2 px-3 py-1.5 mb-6 bg-orange-50 border border-orange-200/80 rounded-2xl">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#ff6600] animate-pulse" />
-            <div className="flex-1 min-w-0">
-              <span className="text-xs font-black text-slate-900 block leading-tight">Operations Hub</span>
-              <span className="text-[10px] text-[#ff6600] font-bold block leading-none">Dispatcher Console</span>
-            </div>
-          </div>
-
-          {/* Vertical Menu Items */}
-          <nav className="space-y-1.5">
-            <Link
-              href="/dispatch"
-              className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all cursor-pointer"
-            >
-              <svg className="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
-              </svg>
-              <span>Fleet Dispatch</span>
-            </Link>
-
-            <Link
-              href="/dispatch"
-              className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all cursor-pointer"
-            >
-              <svg className="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span>Courier Workloads (18)</span>
-            </Link>
-
-            <Link
-              href="/config"
-              className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all cursor-pointer"
-            >
-              <svg className="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-              </svg>
-              <span>Pricing &amp; Zones</span>
-            </Link>
-
-            <Link
-              href="/dispatch"
-              className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all cursor-pointer"
-            >
-              <svg className="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-              </svg>
-              <span>Merchant Approvals (2)</span>
-            </Link>
-
-            {/* MEMBER 9: ACTIVE TAB */}
-            <div
-              className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-[#ff6600] text-white shadow-md shadow-orange-500/20 cursor-default"
-            >
-              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-              </svg>
-              <span>Operational KPIs</span>
-            </div>
-
-            {/* EXCEPTIONS DESK */}
-            <Link
-              href="/exceptions"
-              className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all cursor-pointer"
-            >
-              <svg className="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              <span>Exceptions Desk</span>
-            </Link>
-
-            <button
-              onClick={() => alert('RabbitMQ Broker: 42 events/sec, 0 DLQ')}
-              className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all cursor-pointer"
-            >
-              <svg className="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span>RabbitMQ Broker</span>
-            </button>
-          </nav>
-        </div>
-
-        {/* Broker Status Card & Logout */}
-        <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col gap-4">
-          <div className="relative rounded-3xl bg-gradient-to-br from-[#ff7a00] to-[#ff9900] p-5 text-white overflow-hidden shadow-lg shadow-orange-500/15">
-            <div className="relative z-10">
-              <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full inline-block mb-2">
-                Broker Active
-              </span>
-              <h4 className="text-xs font-black leading-tight mb-1">
-                RabbitMQ Event Engine
-              </h4>
-              <p className="text-[11px] text-white/80 leading-snug mb-3">
-                42 status events/sec &bull; 0 Dead Letters (DLQ)
-              </p>
-              <button
-                onClick={() => alert('RabbitMQ metrics: all topic exchanges operational')}
-                className="w-full py-2 bg-white hover:bg-orange-50 text-[#ff6600] font-black text-xs rounded-xl shadow-sm transition-all text-center cursor-pointer"
-              >
-                Stream Status
-              </button>
-            </div>
-          </div>
-
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:text-white hover:bg-[#ff6600] hover:border-[#ff6600] transition-all cursor-pointer"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-            <span>Logout</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* ========================================================================= */}
-      {/* COLUMN 2: CENTER MAIN CONTENT (Member 9 Analytics Dashboard) */}
-      {/* ========================================================================= */}
       <main className="flex-1 p-6 sm:p-8 lg:p-9 bg-[#faf9f6]/40 flex flex-col gap-7 overflow-y-auto">
 
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              Operational KPIs &amp; Fleet Analytics 📊
+              Operational KPIs &amp; Fleet Analytics
             </h1>
             <p className="text-xs text-slate-400 mt-0.5">
               Island-wide delivery volume, SLA compliance, and courier fleet performance metrics.
@@ -271,18 +131,14 @@ export default function AnalyticsDashboardPage() {
           <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.03)] hover:border-orange-200 transition-all">
             <div className="flex justify-between items-center text-slate-400 text-xs font-bold uppercase tracking-wider">
               <span>Total Dispatched</span>
-              <span className="text-base">📦</span>
             </div>
             <div className="text-3xl font-black text-slate-900 mt-2">{kpis.totalDispatched.toLocaleString()}</div>
-            <div className="text-[11px] text-emerald-600 font-bold mt-2 flex items-center gap-1">
-              <span>&uarr; 12.5%</span> <span className="text-slate-400 font-normal">vs previous period</span>
-            </div>
+            <div className="text-[11px] text-slate-400 font-medium mt-2">In the selected period</div>
           </div>
 
           <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.03)] hover:border-orange-200 transition-all">
             <div className="flex justify-between items-center text-slate-400 text-xs font-bold uppercase tracking-wider">
               <span>Delivered (Verified POD)</span>
-              <span className="text-base">✅</span>
             </div>
             <div className="text-3xl font-black text-[#ff6600] mt-2">{kpis.deliveredCount.toLocaleString()}</div>
             <div className="text-[11px] text-slate-500 font-medium mt-2">
@@ -293,7 +149,6 @@ export default function AnalyticsDashboardPage() {
           <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.03)] hover:border-orange-200 transition-all">
             <div className="flex justify-between items-center text-slate-400 text-xs font-bold uppercase tracking-wider">
               <span>SLA Success Rate</span>
-              <span className="text-base">🎯</span>
             </div>
             <div className="text-3xl font-black text-emerald-600 mt-2">{kpis.successRate}%</div>
             <div className="text-[11px] text-slate-400 font-medium mt-2">
@@ -304,7 +159,6 @@ export default function AnalyticsDashboardPage() {
           <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.03)] hover:border-orange-200 transition-all">
             <div className="flex justify-between items-center text-slate-400 text-xs font-bold uppercase tracking-wider">
               <span>Exception Incidents</span>
-              <span className="text-base">⚠️</span>
             </div>
             <div className="text-3xl font-black text-rose-600 mt-2">{kpis.failedCount}</div>
             <div className="text-[11px] text-rose-500 font-medium mt-2">
@@ -467,10 +321,10 @@ export default function AnalyticsDashboardPage() {
                       </span>
                     </td>
                     <td className="py-4 px-6 text-slate-500 font-medium">
-                      {c.avgTimeMins} mins / drop
+                      {c.completedRuns ? `${c.avgTimeMins} mins / drop` : '-'}
                     </td>
                     <td className="py-4 px-6 text-right font-black text-[#ff6600]">
-                      {c.successRate}%
+                      {c.completedRuns ? `${c.successRate}%` : '-'}
                     </td>
                   </tr>
                 ))}

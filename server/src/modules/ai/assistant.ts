@@ -8,7 +8,7 @@ export function createDeliveryAssistant(model:LanguageModel,tracking=getPublicTr
  return new ToolLoopAgent({model,stopWhen:isStepCount(4),
   instructions:'You are SwiftDrop delivery support. Use the tools for every parcel status or price claim. Only public tracking fields may be disclosed. Never invent fees, statuses or confirmations. Quote currency is LKR; distance defaults to 10 km and is an estimate. If a destination zone is unavailable, explain that and ask the user for a configured zone; do not claim a destination-specific fee. You cannot create bookings or change delivery state.',
   tools:{
-   trackParcel:tool({description:'Get current public parcel status and timeline.',inputSchema:z.object({trackingNumber:z.string().regex(/^SWIFT-[A-Z0-9]{6,12}$/)}),execute:async({trackingNumber})=>tracking(trackingNumber)}),
+   trackParcel:tool({description:'Get current public parcel status and timeline.',inputSchema:z.object({trackingNumber:z.string().regex(/^SWIFT-[A-Z0-9-]{6,12}$/)}),execute:async({trackingNumber})=>tracking(trackingNumber)}),
    quoteDelivery:tool({description:'Estimate a delivery fee from configured rates and optional destination zone.',inputSchema:z.object({weightKg:z.number().positive().max(100),destination:z.string().max(100).optional(),distanceKm:z.number().min(0).max(2000).optional()}),execute:async({weightKg,destination,distanceKm})=>{
     const settings=await config();const zone=destination?settings.zones.find((z:any)=>z.isActive&&z.zoneName.toLowerCase().includes(destination.toLowerCase())):undefined;
     if(destination&&!zone)return {error:'Destination zone unavailable',availableZones:settings.zones.filter((z:any)=>z.isActive).map((z:any)=>z.zoneName)};
