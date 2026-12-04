@@ -4,6 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import CustomerProfileMenu from '../../../components/layout/CustomerProfileMenu';
 import WorkspaceNav from '../../../components/layout/WorkspaceNav';
+import CourierNav from '../../(courier)/_components/CourierNav';
 import { dashboardFor, getStoredUser, subscribeAuth } from '../../../lib/auth';
 
 const navigation = [
@@ -14,6 +15,7 @@ const navigation = [
 
 export default function CustomerShell({ children }: { children: ReactNode }) {
   const user = useSyncExternalStore(subscribeAuth, getStoredUser, () => null);
+  if (user?.role === 'COURIER') return <CourierNav>{children}</CourierNav>;
   // Notifications and the assistant are also open to other roles, which have their own workspace.
   if (user && user.role !== 'CUSTOMER') {
     return (
