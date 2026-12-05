@@ -37,3 +37,26 @@
  .tableFooter>div{justify-content:space-between}
  .tableFooter button{flex:1}
 }
+
+/* Loading skeletons */
+.skeleton{display:block;background:linear-gradient(90deg,#eef0f3 25%,#f7f8fa 50%,#eef0f3 75%);background-size:200% 100%;animation:shimmer 1.3s ease-in-out infinite;border-radius:6px}
+.skeletonNumber{width:72px;height:38px}
+.skeletonList{padding:8px 23px 18px;display:grid}
+.skeletonRow{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid #f0f2f4}
+.skeletonAvatar{width:35px;height:35px;border-radius:50%;flex-shrink:0}
+.skeletonName{width:22%;height:14px}
+.skeletonText{flex:1;height:12px;max-width:320px}
+.skeletonBadge{width:70px;height:24px;border-radius:20px;margin-left:auto}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
+
+/* Deactivate confirmation */
+.overlay{position:fixed;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.dialog{background:#fff;border-radius:14px;max-width:440px;width:100%;padding:26px;box-shadow:0 20px 50px rgba(17,24,39,.25)}
+.dialog h2{font-size:20px;font-weight:700;margin:0 0 10px;color:#17202e}
+.dialog p{font-size:15px;line-height:1.6;color:#5b6676;margin:0}
+.dialog p strong{color:#253346}
+.dialogActions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.workspace .dangerButton{background:#d92d20;border-color:#d92d20;color:#fff;font-weight:600}
+.workspace .dangerButton:hover{background:#b42318}
