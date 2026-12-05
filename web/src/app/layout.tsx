@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Navbar from "../components/layout/Navbar";
 import AuthBoundary from "../components/layout/AuthBoundary";
+import PasswordRecoveryRedirect from "../components/layout/PasswordRecoveryRedirect";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body suppressHydrationWarning>
+        <PasswordRecoveryRedirect />
         <Suspense fallback={null}>
           <Navbar />
         </Suspense>
