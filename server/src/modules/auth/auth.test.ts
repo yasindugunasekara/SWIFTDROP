@@ -392,3 +392,63 @@ test('admin directory denies other roles and revoked sessions, bounds results an
   await database.query('DELETE FROM auth.sessions WHERE id=$1',[staffSession]);
   await asActor(staffId,staffSession,async () => { await assert.rejects(database.query('SELECT public.admin_user_directory()')); });
 });
+
+test('admin delete removes a non-admin person with their parcels and records, and refuses admins and non-admins', async () => {
+  await database.exec(`
+    CREATE TABLE public.parcels(id UUID PRIMARY KEY,customer_id UUID REFERENCES public.users(id),merchant_id UUID REFERENCES public.merchants(id));
+    CREATE TABLE public.parcel_status_history(id SERIAL PRIMARY KEY,parcel_id UUID REFERENCES public.parcels(id) ON DELETE CASCADE,courier_id UUID REFERENCES public.users(id));
+    CREATE TABLE public.courier_assignments(id SERIAL PRIMARY KEY,parcel_id UUID REFERENCES public.parcels(id) ON DELETE CASCADE,courier_id UUID NOT NULL REFERENCES public.users(id),dispatcher_id UUID REFERENCES public.users(id));
+    CREATE TABLE public.courier_delivery_proofs(id SERIAL PRIMARY KEY,parcel_id UUID REFERENCES public.parcels(id) ON DELETE CASCADE,courier_id UUID NOT NULL REFERENCES public.users(id));
+    CREATE TABLE public.parcel_exceptions(id SERIAL PRIMARY KEY,parcel_id UUID REFERENCES public.parcels(id) ON DELETE CASCADE,raised_by_id UUID REFERENCES public.users(id),resolved_by_id UUID REFERENCES public.users(id));
+    CREATE TABLE public.notifications(id SERIAL PRIMARY KEY,user_id UUID REFERENCES public.users(id) ON DELETE CASCADE,parcel_id UUID REFERENCES public.parcels(id));
+    CREATE TABLE public.webhook_delivery_attempts(id SERIAL PRIMARY KEY,parcel_id UUID REFERENCES public.parcels(id));
+    CREATE TABLE public.parcel_event_outbox(id SERIAL PRIMARY KEY,parcel_id UUID REFERENCES public.parcels(id));
+    CREATE TABLE public.support_audit_logs(id SERIAL PRIMARY KEY,changed_by_id UUID NOT NULL REFERENCES public.users(id));
+    CREATE TABLE public.mock_sms_messages(id SERIAL PRIMARY KEY,user_id UUID NOT NULL REFERENCES public.users(id));`);
+  await database.exec(await readFile(new URL('../../database/migrations/20261205140000_admin_delete_user.sql', import.meta.url), 'utf8'));
+  await database.query('INSERT INTO auth.sessions(id,user_id) VALUES ($1,$2)', [staffSession, staffId]);
+  const profileId = async (authId: string) => (await database.query<{ id: string }>('SELECT id FROM public.users WHERE auth_user_id=$1', [authId])).rows[0]?.id;
+  // The approved business from the approval tests owns a parcel that an approved courier delivers.
+  const business = await profileId(merchantApplicant), courier = await profileId(courierApplicant), admin = await profileId(staffId);
+  const { rows: [merchant] } = await database.query<{ id: string }>('SELECT id FROM public.merchants WHERE user_id=$1', [business]);
+  const parcel = '12121212-1212-4212-8212-121212121212', otherParcel = '34343434-3434-4434-8434-343434343434';
+  await database.query('INSERT INTO public.parcels(id,merchant_id) VALUES ($1,$2),($3,NULL)', [parcel, merchant.id, otherParcel]);
+  await database.query('INSERT INTO public.parcel_status_history(parcel_id,courier_id) VALUES ($1,$2),($3,$2)', [parcel, courier, otherParcel]);
+  await database.query('INSERT INTO public.courier_assignments(parcel_id,courier_id) VALUES ($1,$2),($3,$2)', [parcel, courier, otherParcel]);
+  await database.query('INSERT INTO public.notifications(user_id,parcel_id) VALUES ($1,$2),($3,$2)', [admin, parcel, business]);
+  await database.query('INSERT INTO public.parcel_event_outbox(parcel_id) VALUES ($1)', [parcel]);
+  await database.query('INSERT INTO public.mock_sms_messages(user_id) VALUES ($1)', [courier]);
+
+  await asActor(courierApplicant, courierSession, async () => {
+    await assert.rejects(database.query('SELECT public.admin_delete_user($1)', [business]), /Administrator access required/);
+  });
+  await asActor(staffId, staffSession, async () => {
+    await assert.rejects(database.query('SELECT public.admin_delete_user($1)', [admin]), /cannot delete your own account/);
+    await assert.rejects(database.query('SELECT public.admin_delete_user($1)', ['00000000-0000-4000-8000-000000000000']), /Account not found/);
+    const { rows: [deleted] } = await database.query<{ result: { parcels: number } }>('SELECT public.admin_delete_user($1) AS result', [business]);
+    assert.equal(deleted.result.parcels, 1);
+    await database.query('SELECT public.admin_delete_user($1)', [courier]);
+  });
+  const count = async (sql: string, params: unknown[] = []) => Number((await database.query<{ n: string }>(`SELECT count(*) AS n FROM ${sql}`, params)).rows[0].n);
+  assert.equal(await count('public.users WHERE id IN ($1,$2)', [business, courier]), 0, 'profiles removed');
+  assert.equal(await count('auth.users WHERE id IN ($1,$2)', [merchantApplicant, courierApplicant]), 0, 'login accounts removed');
+  assert.equal(await count('public.merchants WHERE id=$1', [merchant.id]), 0, 'business removed');
+  assert.equal(await count('public.account_applications WHERE auth_user_id IN ($1,$2)', [merchantApplicant, courierApplicant]), 0, 'applications removed');
+  assert.equal(await count('public.parcels WHERE id=$1', [parcel]), 0, 'owned parcel removed');
+  assert.equal(await count('public.parcels WHERE id=$1', [otherParcel]), 1, 'someone else’s parcel kept');
+  assert.equal(await count('public.parcel_status_history WHERE courier_id IS NOT NULL'), 0, 'courier history removed');
+  assert.equal(await count('public.courier_assignments'), 0);
+  assert.equal(await count('public.notifications'), 0);
+  assert.equal(await count('public.mock_sms_messages'), 0);
+  assert.equal(await count('public.users WHERE id=$1', [admin]), 1, 'admin untouched');
+});
+
+test('admin delete refuses other administrator accounts', async () => {
+  const otherAdmin = 'efefefef-efef-4fef-8fef-efefefefefef';
+  await database.query('INSERT INTO auth.users(id,email) VALUES ($1,$2)', [otherAdmin, 'second-admin@example.test']);
+  await database.query("UPDATE public.users SET role='ADMIN' WHERE auth_user_id=$1", [otherAdmin]);
+  const { rows: [target] } = await database.query<{ id: string }>('SELECT id FROM public.users WHERE auth_user_id=$1', [otherAdmin]);
+  await asActor(staffId, staffSession, async () => {
+    await assert.rejects(database.query('SELECT public.admin_delete_user($1)', [target.id]), /Administrator accounts cannot be deleted/);
+  });
+});

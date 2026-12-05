@@ -43,4 +43,30 @@ router.patch('/users/:id',async(req:AuthRequest,res)=>{
     res.status(503).json({error:'Unable to update this account.'});
   }
 });
+// Permanent delete. The database function checks the caller is an active admin,
+// refuses admin accounts (and so the caller's own) and removes everything in
+// one transaction, including the Supabase login.
+const deleteErrors: Record<string, [number, string]> = {
+  'Account not found': [404, 'This account no longer exists.'],
+  'You cannot delete your own account': [409, 'You cannot delete your own account.'],
+  'Administrator accounts cannot be deleted': [409, 'Administrator accounts cannot be deleted. Deactivate the account instead.'],
+  'Administrator access required': [403, 'Administrator access is required.'],
+};
+router.delete('/users/:id', async (req: AuthRequest, res) => {
+  const id = z.guid().safeParse(req.params.id);
+  if (!id.success) { res.status(400).json({ error: 'Invalid account.' }); return; }
+  try {
+    const { data, error } = await createSupabaseClient(req.headers.authorization!.slice(7)).rpc('admin_delete_user', { target_id: id.data });
+    if (error) {
+      const [status, message] = deleteErrors[error.message] ?? [503, 'Unable to delete this account. Please try again.'];
+      if (status === 503) console.error('Admin delete failed:', error.code);
+      res.status(status).json({ error: message });
+      return;
+    }
+    res.json({ deleted: data });
+  } catch {
+    console.error('Admin delete request failed');
+    res.status(503).json({ error: 'Unable to delete this account. Please try again.' });
+  }
+});
 export default router;
