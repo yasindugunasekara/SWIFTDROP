@@ -19,7 +19,7 @@ export default function AdminDashboard() {
   const [notice,setNotice] = useState('');
   const [signingOut,setSigningOut] = useState(false);
   const [updating,setUpdating] = useState('');
-  const [confirming,setConfirming] = useState<Account|null>(null);
+  const [confirming,setConfirming] = useState<{account:Account;action:'deactivate'|'delete'}|null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   async function toggleAccess(account:Account) {
     setConfirming(null);setUpdating(account.id);setNotice('');
@@ -27,8 +27,15 @@ export default function AdminDashboard() {
     catch(error){setNotice(error instanceof Error?error.message:'Unable to update account.');}
     finally{setUpdating('');}
   }
-  // Deactivation locks a person out at their next request, so ask first.
-  const accessButton=(account:Account)=><button disabled={!!updating} onClick={()=>account.is_active?setConfirming(account):void toggleAccess(account)}>{updating===account.id?'Saving...':account.is_active?'Deactivate':'Activate'}</button>;
+  async function deleteAccount(account:Account) {
+    setConfirming(null);setUpdating(account.id);setNotice('');
+    try {await fetchApi(`/admin/users/${account.id}`,{method:'DELETE'});setNotice(`${account.full_name}'s account was deleted.`);refresh();}
+    catch(error){setNotice(error instanceof Error?error.message:'Unable to delete account.');}
+    finally{setUpdating('');}
+  }
+  // Deactivation locks a person out and delete is permanent, so both ask first.
+  // Administrator accounts are never offered a delete.
+  const accessButton=(account:Account)=><span className={s.rowActions}><button disabled={!!updating} onClick={()=>account.is_active?setConfirming({account,action:'deactivate'}):void toggleAccess(account)}>{updating===account.id?'Saving...':account.is_active?'Deactivate':'Activate'}</button>{account.role!=='ADMIN'&&<button className={s.deleteButton} disabled={!!updating} onClick={()=>setConfirming({account,action:'delete'})}>Delete</button>}</span>;
   useEffect(() => {
     if (!confirming) return;
     cancelButton.current?.focus();
@@ -59,10 +66,18 @@ export default function AdminDashboard() {
     <footer className={s.tableFooter}><span>Page {page}</span><div><button disabled={page===1||loading} onClick={()=>{setLoading(true);setPage(v=>v-1);}}>← Previous</button><button disabled={loading||failed||page*50>=(data?.total||0)} onClick={()=>{setLoading(true);setPage(v=>v+1);}}>Next →</button></div></footer></section>
     <footer className={s.footer}><span>SwiftDrop · Administration</span><button disabled={signingOut} onClick={()=>void signOut()}>{signingOut?'Signing out…':'Sign out'}</button></footer>{notice && <p role="status">{notice}</p>}
     </div></div>
-    {confirming && <div className={s.overlay} onClick={()=>setConfirming(null)}><div className={s.dialog} role="alertdialog" aria-modal="true" aria-labelledby="deactivate-title" aria-describedby="deactivate-text" onClick={e=>e.stopPropagation()}>
-      <h2 id="deactivate-title">Deactivate this account?</h2>
-      <p id="deactivate-text"><strong>{confirming.full_name}</strong> ({confirming.email}) will lose access to SwiftDrop right away and won’t be able to sign in until an administrator activates the account again.</p>
-      <div className={s.dialogActions}><button ref={cancelButton} onClick={()=>setConfirming(null)}>Cancel</button><button className={s.dangerButton} onClick={()=>void toggleAccess(confirming)}>Deactivate account</button></div>
+    {confirming && <div className={s.overlay} onClick={()=>setConfirming(null)}><div className={s.dialog} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" onClick={e=>e.stopPropagation()}>
+      {confirming.action==='delete' ? <>
+        <h2 id="confirm-title">Delete this account permanently?</h2>
+        <div id="confirm-text"><p><strong>{confirming.account.full_name}</strong> ({confirming.account.email}) will be removed from SwiftDrop. This also deletes:</p>
+          <ul className={s.dialogList}><li>their sign-in and profile</li><li>their business details and application</li><li>their parcels and every delivery record that names them</li></ul>
+          <p className={s.dialogWarning}>This can’t be undone. To keep their history, deactivate the account instead.</p></div>
+        <div className={s.dialogActions}><button ref={cancelButton} onClick={()=>setConfirming(null)}>Cancel</button><button className={s.dangerButton} onClick={()=>void deleteAccount(confirming.account)}>Delete account</button></div>
+      </> : <>
+        <h2 id="confirm-title">Deactivate this account?</h2>
+        <p id="confirm-text"><strong>{confirming.account.full_name}</strong> ({confirming.account.email}) will lose access to SwiftDrop right away and won’t be able to sign in until an administrator activates the account again.</p>
+        <div className={s.dialogActions}><button ref={cancelButton} onClick={()=>setConfirming(null)}>Cancel</button><button className={s.dangerButton} onClick={()=>void toggleAccess(confirming.account)}>Deactivate account</button></div>
+      </>}
     </div></div>}
     </div>;
 }
