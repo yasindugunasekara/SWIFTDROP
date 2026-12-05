@@ -17,7 +17,7 @@ export async function reviewApplication(token: string, id: string, decision: str
     const status = error.code === '42501' ? 403 : error.code === 'P0002' ? 404 : error.code === '23514' ? 409 : 503;
     throw new AuthServiceError(status, 'APPLICATION_REVIEW_FAILED', status === 409
       ? 'This application has already been reviewed or the account is not eligible. Refresh the list.'
-      : status === 404 ? 'Application not found.' : status === 403 ? 'Staff approval access is required.' : 'Unable to review the application. Please retry.');
+      : status === 404 ? 'Application not found.' : status === 403 ? 'Administrator access is required.' : 'Unable to review the application. Please retry.');
   }
   return data;
 }

@@ -14,6 +14,22 @@ export function publicAuthConfig() {
   return { url: config.supabase.url, anonKey: key };
 }
 
+/**
+ * Server-only client with the Supabase secret key. It bypasses RLS, so use it
+ * only for narrow, validated actions (creating applicant accounts). Never send
+ * this key or this client's results to a browser unfiltered.
+ */
+export function createSupabaseAdminClient() {
+  const secret = process.env.SUPABASE_SECRET_KEY || '';
+  if (!config.supabase.url || !secret.startsWith('sb_secret_')) {
+    throw new Error('Configure SUPABASE_SECRET_KEY in the server environment');
+  }
+  return createClient(config.supabase.url, secret, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: (input, options) => fetch(input, { ...options, signal: AbortSignal.timeout(15000) }) },
+  });
+}
+
 export function createSupabaseClient(accessToken?: string) {
   const publicConfig = publicAuthConfig();
   return createClient(publicConfig.url, publicConfig.anonKey, {

@@ -285,3 +285,10 @@
 @media (prefers-reduced-motion: reduce) {
   .role, .signupRole, .input, .inputIcon, .primary, .google, .back { transition: none; }
 }
+
+/* Courier and business application: what happens next */
+.approvalSteps { list-style: none; counter-reset: step; margin: 24px 0 0; padding: 0; display: grid; gap: 12px; text-align: left; }
+.approvalSteps li { counter-increment: step; display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; row-gap: 2px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.approvalSteps li::before { content: counter(step); grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; background: #fff1e8; color: #c2410c; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.approvalSteps strong { font-size: 14px; color: #0f172a; }
+.approvalSteps span { font-size: 13px; color: #64748b; line-height: 1.5; }

@@ -19,6 +19,7 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [requiresConfirmation, setRequiresConfirmation] = useState(true);
+  const [requiresApproval, setRequiresApproval] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -49,6 +50,7 @@ export default function RegisterPage() {
       }
       setPassword(''); setConfirmPassword('');
       setRequiresConfirmation(result.requiresEmailConfirmation !== false);
+      setRequiresApproval(result.requiresApproval === true);
       setSuccessMessage(result.message || 'Check your email to confirm your account.');
       setSuccess(true);
     } catch {
@@ -61,8 +63,13 @@ export default function RegisterPage() {
       <section className={`${styles.card} ${styles.signupCard}`} aria-labelledby="register-title">
         <div className={styles.topbar}><AuthBackButton /><Link href="/" className={styles.brand}>swiftdrop<span>.</span></Link></div>
         <div className={styles.signupSuccess} role="status">
-          <h1 id="register-title" className={styles.title}>{requiresConfirmation ? 'Check your email' : 'Account created'}</h1>
+          <h1 id="register-title" className={styles.title}>{requiresApproval ? 'Application submitted' : requiresConfirmation ? 'Check your email' : 'Account created'}</h1>
           <p className={styles.subtitle}>{successMessage}</p>
+          {requiresApproval && <ol className={styles.approvalSteps} aria-label="What happens next">
+            <li><strong>Application received</strong><span>Your {role === 'MERCHANT' ? 'business' : 'courier'} details are with our team. No email confirmation is needed.</span></li>
+            <li><strong>Review within 3 working days</strong><span>An administrator checks your details and approves or declines the application.</span></li>
+            <li><strong>Sign in after approval</strong><span>Once approved, sign in with the email and password you just created.</span></li>
+          </ol>}
           <Link href="/login" className={`${styles.primary} ${styles.signupActions}`}>Continue to sign in<span className={styles.buttonArrow} aria-hidden="true">&#8594;</span></Link>
         </div>
       </section>
@@ -90,7 +97,7 @@ export default function RegisterPage() {
           ))}
         </div>
         {role !== 'CUSTOMER' && <p className={styles.signupRoleNotice} role="status">
-          Your {role === 'MERCHANT' ? 'business' : 'courier'} application requires staff approval before workspace access is enabled.
+          Your {role === 'MERCHANT' ? 'business' : 'courier'} application is reviewed by an administrator, usually within 3 working days. No email confirmation is needed, and you can sign in once it is approved.
         </p>}
         <form onSubmit={handleRegister} className={`${styles.form} ${styles.signupForm}`} aria-label="Create account" aria-busy={busy}>
           {error && <p className={`${styles.alert} ${styles.signupNotice}`} role="alert">{error}</p>}
