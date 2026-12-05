@@ -69,7 +69,8 @@ export function createAuthRouter(gateway: AuthGateway = authGateway) {
       throw new AuthServiceError(400, 'VALIDATION_ERROR', 'Enter your vehicle registration number.');
     }
     const result = await gateway.register({ ...credentials, application: { ...details, requestedRole: role } });
-    res.status(202).json({ ...result, requiresApproval: true, message: 'Confirm your email. SwiftDrop must review your application before courier or business access is enabled.' });
+    res.status(202).json({ ...result, requiresApproval: true,
+      message: 'Thank you for applying. We usually review applications within 3 working days. You can sign in once an administrator approves your account.' });
   }));
   router.post('/login', loginLimit, run(async (req, res) => {
     const input = z.object({ email, password: z.string().min(1).max(256) }).strict().parse(req.body);
@@ -92,11 +93,12 @@ export function createAuthRouter(gateway: AuthGateway = authGateway) {
     }
     res.json(result);
   }));
-  router.get('/applications', authenticate, requireRoles(['DISPATCHER', 'ADMIN']), run(async (req, res) => {
+  // Courier and business applications are reviewed by administrators only.
+  router.get('/applications', authenticate, requireRoles(['ADMIN']), run(async (req, res) => {
     const status = z.enum(['PENDING', 'APPROVED', 'REJECTED']).default('PENDING').parse(req.query.status);
     res.json({ applications: await listApplications(req.headers.authorization!.slice(7), status) });
   }));
-  router.patch('/applications/:id', authenticate, requireRoles(['DISPATCHER', 'ADMIN']), run(async (req, res) => {
+  router.patch('/applications/:id', authenticate, requireRoles(['ADMIN']), run(async (req, res) => {
     const id = z.guid().parse(req.params.id);
     const input = z.object({ decision: z.enum(['APPROVED', 'REJECTED']), note: z.string().trim().min(3).max(500) }).strict().parse(req.body);
     res.json({ application: await reviewApplication(req.headers.authorization!.slice(7), id, input.decision, input.note) });

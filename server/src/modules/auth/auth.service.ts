@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { createSupabaseClient } from '../../config/supabase.js';
+import { createSupabaseAdminClient, createSupabaseClient } from '../../config/supabase.js';
 import { config } from '../../config/env.js';
 
 export const roles = ['CUSTOMER', 'COURIER', 'MERCHANT', 'DISPATCHER', 'ADMIN'] as const;
@@ -49,6 +49,9 @@ async function profileFor(accessToken: string, authUserId: string): Promise<Auth
   if (application.error) throw new AuthServiceError(503, 'PROFILE_UNAVAILABLE', 'Unable to load account approval status.');
   if (application.data) profile.application = { id: application.data.id, requestedRole: application.data.requested_role,
     status: application.data.status, reviewNote: application.data.review_note };
+  // Courier and business applicants may sign in only after an administrator approves them.
+  if (profile.application?.status === 'PENDING') throw new AuthServiceError(403, 'APPLICATION_PENDING', applicationPendingMessage);
+  if (profile.application?.status === 'REJECTED') throw new AuthServiceError(403, 'APPLICATION_REJECTED', applicationRejectedMessage);
   if (profile.role === 'MERCHANT') {
     const merchant = await client.from('merchants').select('id,approval_status').eq('user_id', data.id).maybeSingle();
     if (merchant.error) throw new AuthServiceError(503, 'PROFILE_UNAVAILABLE', 'Unable to load your business account.');
@@ -58,10 +61,25 @@ async function profileFor(accessToken: string, authUserId: string): Promise<Auth
   return profile;
 }
 
+export const applicationPendingMessage = 'Your application is under review. We usually review applications within 3 working days. You can sign in once an administrator approves it.';
+export const applicationRejectedMessage = 'Your application was not approved. Contact SwiftDrop support if you need help.';
+
+async function revokeSession(accessToken: string) {
+  await fetch(`${config.supabase.url}/auth/v1/logout?scope=local`, { method: 'POST',
+    headers: { apikey: config.supabase.anonKey, Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(15000) }).catch(() => undefined);
+}
+
 async function sessionResponse(session: Session | null): Promise<AuthSession> {
   if (!session) throw new AuthServiceError(401, 'SESSION_REQUIRED', 'Please sign in again.');
-  return { user: await profileFor(session.access_token, session.user.id), accessToken: session.access_token,
-    refreshToken: session.refresh_token, expiresAt: session.expires_at };
+  try {
+    return { user: await profileFor(session.access_token, session.user.id), accessToken: session.access_token,
+      refreshToken: session.refresh_token, expiresAt: session.expires_at };
+  } catch (error) {
+    // Supabase already opened a session for the correct password; end it so a
+    // blocked applicant or inactive account is not left with a usable session.
+    if (error instanceof AuthServiceError && error.status === 403) await revokeSession(session.access_token);
+    throw error;
+  }
 }
 
 export const authGateway: AuthGateway = {
@@ -75,6 +93,24 @@ export const authGateway: AuthGateway = {
     }
   },
   async register(input) {
+    if (input.application) {
+      // Courier and business applicants skip email confirmation: an administrator
+      // must approve them before they can sign in, and that review is the gate.
+      let admin;
+      try { admin = createSupabaseAdminClient(); }
+      catch { throw new AuthServiceError(503, 'SIGNUP_UNAVAILABLE', 'Applications are unavailable right now. Please try again shortly.'); }
+      const { error } = await admin.auth.admin.createUser({ email: input.email, password: input.password, email_confirm: true,
+        user_metadata: { full_name: input.fullName, registration_application: input.application } });
+      if (error) {
+        if (error.status === 429) throw new AuthServiceError(429, 'RATE_LIMITED', 'Too many signup attempts. Please wait and try again.');
+        if (error.code === 'email_exists' || error.code === 'user_already_exists') throw new AuthServiceError(409, 'EMAIL_EXISTS', 'This account already exists. Please sign in.');
+        if (error.code === 'weak_password' || error.code === 'email_address_invalid' || error.code === 'validation_failed') {
+          throw new AuthServiceError(400, 'VALIDATION_ERROR', 'Check your email address and password.');
+        }
+        throw new AuthServiceError(503, 'SIGNUP_UNAVAILABLE', 'Account creation is unavailable. Please try again shortly.');
+      }
+      return { requiresEmailConfirmation: false };
+    }
     const { data, error } = await createSupabaseClient().auth.signUp({ email: input.email, password: input.password,
       options: { data: { full_name: input.fullName, ...(input.application ? { registration_application: input.application } : {}) }, emailRedirectTo: `${config.appUrl}/auth/callback` } });
     if (error) {

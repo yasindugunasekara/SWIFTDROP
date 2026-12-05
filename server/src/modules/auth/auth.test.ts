@@ -65,6 +65,7 @@ before(async () => {
   await database.exec(approvalMigration);
   await database.exec(approvalMigration);
   await database.exec(await readFile(new URL('../../database/migrations/20261122080440_absolute_session_lifetime.sql', import.meta.url), 'utf8'));
+  await database.exec(await readFile(new URL('../../database/migrations/20261205120000_admin_only_application_review.sql', import.meta.url), 'utf8'));
 });
 after(async () => {
   await Promise.all(servers.map(server => new Promise<void>((resolve, reject) => {
@@ -81,8 +82,8 @@ async function app(overrides: Partial<AuthGateway> = {}) {
   api.use(errorHandler);
   const server = api.listen(0, '127.0.0.1'); servers.push(server); await once(server, 'listening');
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return async (path: string, body?: unknown, token?: string, raw = false) => {
-    const response = await fetch(url + path, { method: body === undefined ? 'GET' : 'POST',
+  return async (path: string, body?: unknown, token?: string, raw = false, method?: string) => {
+    const response = await fetch(url + path, { method: method ?? (body === undefined ? 'GET' : 'POST'),
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       ...(body === undefined ? {} : { body: raw ? String(body) : JSON.stringify(body) }) });
     return { status: response.status, body: await response.json(), headers: response.headers };
@@ -216,11 +217,14 @@ test('courier and business signup requests preserve details without granting an 
     { role: 'MERCHANT', phone: '0771234567', address: 'Colombo business address', companyName: 'Test Business', registrationNumber: 'BR-1234' },
   ]) {
     let saved: Parameters<AuthGateway['register']>[0] | undefined;
-    const request = await app({ async register(value) { saved = value; return { requiresEmailConfirmation: true }; } });
+    const request = await app({ async register(value) { saved = value; return { requiresEmailConfirmation: false }; } });
     const { role: ignored, ...credentials } = input;
     const result = await request('/api/v1/auth/register-application', { ...credentials, application });
     assert.equal(result.status, 202);
     assert.equal(result.body.requiresApproval, true);
+    assert.equal(result.body.requiresEmailConfirmation, false);
+    assert.match(result.body.message, /within 3 working days/);
+    assert.match(result.body.message, /sign in once an administrator approves/);
     assert.equal(saved?.application?.requestedRole, application.role);
     assert.equal(saved?.application?.phone, application.phone);
     assert.equal(result.body.accessToken, undefined);
@@ -276,6 +280,11 @@ test('application review APIs reject missing tokens and non-staff roles before d
   const request = await app();
   assert.equal((await request('/api/v1/auth/applications')).status, 401);
   assert.equal((await request('/api/v1/auth/applications', undefined, 'supabase-access')).status, 403);
+  const dispatcher = await app({ async authenticate() { return { ...profile, role: 'DISPATCHER' }; } });
+  assert.equal((await dispatcher('/api/v1/auth/applications', undefined, 'verified-token')).status, 403, 'dispatchers cannot list applications');
+  const review = await dispatcher('/api/v1/auth/applications/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    { decision: 'APPROVED', note: 'Dispatcher review' }, 'verified-token', false, 'PATCH');
+  assert.equal(review.status, 403, 'dispatchers cannot review applications');
 });
 
 test('all five verified roles respect the staff API boundary', async () => {
@@ -303,7 +312,7 @@ test('application snapshots ignore editable metadata changes and never auto-gran
   for (const [id, application] of applications) await database.query('INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES ($1,$2,$3::jsonb)',
     [id, `${id}@example.test`, JSON.stringify({ full_name: 'Applicant', registration_application: { ...application, status: 'APPROVED' } })]);
   await database.query('INSERT INTO auth.users(id,email) VALUES ($1,$2)', [staffId, 'staff@example.test']);
-  await database.query("UPDATE public.users SET role='DISPATCHER' WHERE auth_user_id=$1", [staffId]);
+  await database.query("UPDATE public.users SET role='ADMIN' WHERE auth_user_id=$1", [staffId]);
   await database.query('INSERT INTO auth.sessions(id,user_id) VALUES ($1,$2),($3,$4)', [courierSession,courierApplicant,staffSession,staffId]);
   await database.query("UPDATE auth.users SET raw_user_meta_data='{}' WHERE id=$1", [courierApplicant]);
   const { rows: [snapshot] } = await database.query<{ status: string; requested_role: string; role: string }>(
@@ -318,7 +327,23 @@ test('applicant RLS hides other applications and blocks direct status changes an
     await assert.rejects(database.query("SELECT public.review_account_application($1,'APPROVED','self approval')", [rows[0].id]));
   });
 });
-test('staff approval atomically grants courier/merchant roles, creates the merchant and records the reviewer', async () => {
+test('dispatchers can neither read nor review courier and business applications', async () => {
+  const dispatcherId = 'abababab-abab-4bab-8bab-abababababab';
+  const dispatcherSession = 'cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd';
+  await database.query('INSERT INTO auth.users(id,email) VALUES ($1,$2)', [dispatcherId, 'dispatcher@example.test']);
+  await database.query("UPDATE public.users SET role='DISPATCHER' WHERE auth_user_id=$1", [dispatcherId]);
+  await database.query('INSERT INTO auth.sessions(id,user_id) VALUES ($1,$2)', [dispatcherSession, dispatcherId]);
+  const { rows: [pending] } = await database.query<{ id: string }>("SELECT id FROM public.account_applications WHERE status='PENDING' LIMIT 1");
+  await asActor(dispatcherId, dispatcherSession, async () => {
+    const { rows } = await database.query('SELECT id FROM public.account_applications');
+    assert.equal(rows.length, 0, 'RLS hides applications from dispatchers');
+    await assert.rejects(database.query("SELECT public.review_account_application($1,'APPROVED','Dispatcher approval')", [pending.id]),
+      /Administrator access required/);
+  });
+  const { rows: [still] } = await database.query<{ status: string }>('SELECT status FROM public.account_applications WHERE id=$1', [pending.id]);
+  assert.equal(still.status, 'PENDING');
+});
+test('admin approval atomically grants courier/merchant roles, creates the merchant and records the reviewer', async () => {
   await asActor(staffId, staffSession, async () => {
     const { rows } = await database.query<{ id: string }>("SELECT id FROM public.account_applications WHERE status='PENDING'");
     assert.equal(rows.length, 2);
@@ -348,6 +373,8 @@ test('rejection preserves customer role and revoked staff sessions cannot approv
 test('admin directory denies other roles and revoked sessions, bounds results and never exposes credentials', async () => {
   await database.exec(await readFile(new URL('../../database/migrations/20261122020616_admin_user_directory.sql', import.meta.url), 'utf8'));
   await database.query('INSERT INTO auth.sessions(id,user_id) VALUES ($1,$2)', [staffSession,staffId]);
+  // The reviewer is an admin since applications became admin-only; check a non-admin first.
+  await database.query("UPDATE public.users SET role='DISPATCHER' WHERE auth_user_id=$1",[staffId]);
   await asActor(staffId,staffSession,async () => {
     await assert.rejects(database.query('SELECT public.admin_user_directory()'));
   });

@@ -12,7 +12,7 @@ const access: Record<string, UserRole[]> = {
   '/tasks': ['COURIER', 'ADMIN'], '/portal': ['MERCHANT', 'ADMIN'], '/webhooks': ['MERCHANT', 'ADMIN'],
   '/dispatch': ['DISPATCHER', 'ADMIN'], '/config': ['DISPATCHER', 'ADMIN'],
   '/analytics': ['DISPATCHER', 'ADMIN'], '/exceptions': ['DISPATCHER', 'ADMIN'], '/approval': ['CUSTOMER', 'COURIER', 'MERCHANT'],
-  '/account-applications': ['DISPATCHER', 'ADMIN'],
+  '/account-applications': ['ADMIN'],
   '/assistant':['CUSTOMER','COURIER','MERCHANT','DISPATCHER','ADMIN'],
 };
 export default function AuthBoundary({ children }: { children: React.ReactNode }) {
