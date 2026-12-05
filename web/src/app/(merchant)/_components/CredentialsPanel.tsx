@@ -2,11 +2,19 @@
 import LoadingState from '../../../components/ui/LoadingState';
 
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ApiKeyRecord, formatDate, merchantApi } from './merchant-api';
 import { useMerchant } from './MerchantShell';
+import { detectShell, quickstartCommand, shells, type Shell } from '../../../lib/partner-quickstart';
 
 const MAX_ACTIVE_KEYS = 5;
+const noSubscription = () => () => {};
+
+// Open the quickstart on the visitor's own shell; the server render (and a
+// first paint before hydration) shows macOS / Linux.
+function useDetectedShell(): Shell {
+  return useSyncExternalStore(noSubscription, () => detectShell(navigator.userAgent), () => 'unix');
+}
 
 export default function CredentialsPanel() {
   const { merchant } = useMerchant();
@@ -19,6 +27,10 @@ export default function CredentialsPanel() {
   const [revealed, setRevealed] = useState<{ apiKey: string; name: string } | null>(null);
   const [copied, setCopied] = useState('');
   const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null);
+  const detectedShell = useDetectedShell();
+  const [chosenShell, setChosenShell] = useState<Shell | null>(null);
+  const shell = chosenShell ?? detectedShell;
+  const origin = useSyncExternalStore(noSubscription, () => window.location.origin, () => '');
 
   const approved = merchant.status === 'APPROVED';
   const activeCount = keys.filter((k) => k.isActive).length;
@@ -81,16 +93,7 @@ export default function CredentialsPanel() {
     }
   };
 
-  const curl = `curl -X POST ${typeof window === 'undefined' ? '' : window.location.origin}/api/v1/merchant/partner/orders \\
-  -H "X-API-Key: ${revealed?.apiKey ?? 'sw_live_YOUR_KEY'}" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "senderName": "Warehouse", "senderPhone": "+94112345678",
-    "pickupAddress": "120 Union Place, Colombo 02",
-    "recipientName": "Nimal Perera", "recipientPhone": "+94770000000",
-    "deliveryAddress": "45 Kandy Road, Kadawatha",
-    "weightKg": 1.5
-  }'`;
+  const command = quickstartCommand(shell, origin, revealed?.apiKey);
 
   return (
     <div className="flex flex-col gap-6">
@@ -216,11 +219,26 @@ export default function CredentialsPanel() {
       <div className="bg-slate-900 rounded-3xl p-6 text-white">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-black">Quickstart: create an order</h3>
-          <button type="button" onClick={() => copy(curl, 'curl')} className="text-xs font-bold text-orange-300 hover:text-orange-200 cursor-pointer">
+          <button type="button" onClick={() => copy(command, 'curl')} className="text-xs font-bold text-orange-300 hover:text-orange-200 cursor-pointer">
             {copied === 'curl' ? 'Copied' : 'Copy'}
           </button>
         </div>
-        <pre className="text-[11px] leading-relaxed font-mono text-slate-200 overflow-x-auto whitespace-pre">{curl}</pre>
+        <div role="tablist" aria-label="Your terminal" className="flex flex-wrap gap-1.5 mb-3">
+          {shells.map((option) => (
+            <button key={option.id} type="button" role="tab" id={`shell-${option.id}`} aria-selected={shell === option.id} aria-controls="quickstart-command"
+              onClick={() => { setChosenShell(option.id); setCopied(''); }}
+              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                shell === option.id ? 'bg-[#ff6600] text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'}`}>
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <pre id="quickstart-command" role="tabpanel" aria-labelledby={`shell-${shell}`} className="text-[11px] leading-relaxed font-mono text-slate-200 overflow-x-auto whitespace-pre">{command}</pre>
+        <p className="text-[11px] text-slate-400 mt-2">
+          {shell === 'unix' ? 'Paste into Terminal on macOS or Linux (bash or zsh).'
+            : shell === 'powershell' ? 'Paste into Windows PowerShell or PowerShell 7. In PowerShell, curl is a different command, so this uses Invoke-RestMethod.'
+            : 'Paste into Command Prompt. Uses curl.exe, which comes with Windows 10 and 11.'}
+        </p>
         <p className="text-[11px] text-slate-400 mt-3">
           Also available: <code className="text-slate-200">GET /merchant/partner/orders</code> and{' '}
           <code className="text-slate-200">GET /merchant/partner/orders/:trackingNumber</code>. Errors: 401 invalid key, 403 account not approved, 429 rate limit.
